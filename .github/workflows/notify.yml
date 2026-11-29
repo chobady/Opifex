@@ -1,5 +1,7 @@
 # Ogni 5 minuti chiede a Opifex se c'e' qualcosa da notificare.
-# GitHub puo' ritardare i timer di qualche minuto: per questo l'anticipo minimo e' un'ora.
+# Riserva: GitHub spesso esegue questi timer con ore di ritardo. Il timer principale
+# dovrebbe essere cron-job.org (ogni 5 minuti) sullo stesso indirizzo.
+# Se il codice manca o e' sbagliato l'esecuzione fallisce, cosi' GitHub te lo segnala.
 name: Notifiche Opifex
 on:
   schedule:
@@ -14,4 +16,5 @@ jobs:
         env:
           TOKEN: ${{ secrets.OPIFEX_TOKEN }}
         run: |
-          curl -sS --max-time 60 -H "x-opifex-token: $TOKEN" https://opifex-rho.vercel.app/api/notify
+          if [ -z "$TOKEN" ]; then echo "Manca il secret OPIFEX_TOKEN (Settings > Secrets and variables > Actions)"; exit 1; fi
+          curl -sS --fail-with-body --max-time 60 -H "x-opifex-token: $TOKEN" https://opifex-rho.vercel.app/api/notify
