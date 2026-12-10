@@ -3795,3 +3795,18 @@ textarea.input {
   color: var(--amber);
   cursor: pointer;
 }
+
+.split-btn {
+  margin-top: 8px;
+  width: 100%;
+  justify-content: center;
+  gap: 8px;
+  border: 1px dashed rgba(var(--cyan-rgb), 0.45);
+  color: var(--cyan);
+}
+.split-btn.busy svg {
+  animation: spin 0.9s linear infinite;
+}
+.split-error {
+  color: var(--amber);
+}

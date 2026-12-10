@@ -6,7 +6,7 @@ import { Sheet, Chips, Empty } from './ui.jsx';
 import { ItemRow, ItemMeta } from './ItemRow.jsx';
 import { planSolution } from '../lib/ai.js';
 import {
-  behind, postpone, fitsIn, addDays, diffDays, isDone, sortItems, startOfWeek, longDate, newItem, durationLabel, PRIORITY,
+  behind, postpone, fitsIn, addDays, diffDays, isDone, sortItems, longDate, durationLabel, PRIORITY,
 } from '../lib/model.js';
 
 export { reviewWeek } from '../lib/model.js';
@@ -161,14 +161,13 @@ export function TimeSheet({ onClose }) {
 }
 
 /* ---------- revisione della settimana ---------- */
-const STEPS = ['Inbox', 'Rimasti indietro', 'La settimana che arriva', 'Tre obiettivi', 'Com’è andata'];
+const STEPS = ['Inbox', 'Rimasti indietro', 'La settimana che arriva', 'Tre obiettivi'];
 
 export function WeeklyReview({ onClose }) {
   const { items, today, actions, settings } = useApp();
   const week = reviewWeek(today);
   const [step, setStep] = useState(0);
   const [picked, setPicked] = useState(settings.weekFocus?.week === week ? settings.weekFocus.ids || [] : []);
-  const [text, setText] = useState('');
   const inbox = items.filter((it) => it.type === 'nota' && !isDone(it));
   const coming = sortItems(
     items.filter((it) => !isDone(it) && !it.someday && it.type !== 'diario' && it.when?.kind === 'date' && it.when.date >= week && it.when.date <= addDays(week, 6)),
@@ -176,7 +175,6 @@ export function WeeklyReview({ onClose }) {
   const candidates = sortItems(items.filter((it) => (it.type === 'impegno' || it.type === 'obiettivo') && !isDone(it) && !it.someday));
 
   function finish() {
-    if (text.trim()) actions.save(newItem({ type: 'diario', title: 'Revisione della settimana', notes: text.trim(), mood: 3, day: today }));
     actions.saveSettings({ lastReview: week, weekFocus: { week, ids: picked } });
     sfx.ring();
     actions.toast('Revisione fatta. Buona settimana.');
@@ -276,12 +274,6 @@ export function WeeklyReview({ onClose }) {
         </>
       )}
 
-      {step === 4 && (
-        <>
-          <p className="sheet-intro">Due righe sulla settimana passata: cosa è andato bene, cosa cambieresti. Finiscono nel diario (puoi anche lasciarlo vuoto).</p>
-          <textarea className="input" rows={5} value={text} onChange={(e) => setText(e.target.value)} placeholder="Questa settimana…" aria-label="Riflessione" />
-        </>
-      )}
     </Sheet>
   );
 }

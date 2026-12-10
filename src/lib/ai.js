@@ -89,6 +89,27 @@ export async function solveProblem({ item, areas, items, extra, images = [] }) {
   });
 }
 
+// Divide un impegno in passi concreti (testi brevi, in ordine).
+export async function suggestSteps({ item, areas }) {
+  const today = todayStr();
+  const data = await call({
+    mode: 'steps',
+    item: {
+      type: item.type,
+      title: item.title || '',
+      notes: item.notes || '',
+      area: areas.find((a) => a.id === item.area)?.name || '',
+      priority: item.priority || 'normale',
+      date: item.when?.kind === 'date' ? item.when.date || '' : item.when?.kind === 'asap' ? 'prima possibile' : '',
+      minutes: item.minutes || null,
+      steps: (item.checklist || []).map((c) => ({ t: c.t, done: !!c.done })),
+    },
+    today,
+    weekday: weekdayLong(today),
+  });
+  return Array.isArray(data.steps) ? data.steps.filter((s) => typeof s === 'string' && s.trim()).map((s) => s.trim()) : [];
+}
+
 // Trasforma la soluzione scelta in impegni e oggetti da proporre.
 export async function planSolution({ item, solution, areas, items, extra }) {
   const today = todayStr();

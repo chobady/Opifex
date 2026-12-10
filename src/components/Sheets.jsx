@@ -8,7 +8,7 @@ import { sfx, soundEnabled, setSoundEnabled } from '../lib/sound.js';
 import { cloudEnabled, logout } from '../lib/firebase.js';
 import { Sheet, Field, Empty, Chips } from './ui.jsx';
 import { ItemRow, ItemMeta } from './ItemRow.jsx';
-import { TYPES, isDone, matches, sortItems, uid, parsePrice, money, todayStr } from '../lib/model.js';
+import { TYPES, isDone, matches, sortItems, uid, parsePrice, todayStr } from '../lib/model.js';
 
 /* ---------- proposte dell'assistente ---------- */
 export function Proposals({ drafts, onEdit, onDiscard, onSaveAll, onClose }) {
@@ -649,7 +649,7 @@ export function SettingsSheet({ onClose }) {
           </span>
         </button>
       )}
-      <p className="version">Opifex 0.6.0</p>
+      <p className="version">Opifex 0.7.0</p>
     </Sheet>
   );
 }

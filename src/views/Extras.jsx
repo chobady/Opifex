@@ -6,7 +6,7 @@ import { ItemRow } from '../components/ItemRow.jsx';
 import { Empty, SectionTitle, Progress } from '../components/ui.jsx';
 import { BADGES } from '../lib/badges.js';
 import {
-  TYPES, newItem, longDate, shortDate, addDays, startOfWeek, weekdayLong, fromStr, doneEvents, habitStreak, habitRate, goalProgress,
+  TYPES, longDate, shortDate, addDays, startOfWeek, fromStr, doneEvents, habitStreak, habitRate, goalProgress,
   isDone, isOverdue, parsePrice, money, diffDays, PRIORITIES, monthLabel,
 } from '../lib/model.js';
 
@@ -77,143 +77,6 @@ export function Someday({ onBack }) {
           }
         />
       )}
-    </div>
-  );
-}
-
-/* ---------- diario ---------- */
-const MOODS = [
-  { v: 1, icon: 'Frown', label: 'Giornata dura' },
-  { v: 2, icon: 'Meh', label: 'Così così' },
-  { v: 3, icon: 'Smile', label: 'Bene' },
-  { v: 4, icon: 'Laugh', label: 'Molto bene' },
-  { v: 5, icon: 'Sparkles', label: 'Splendida' },
-];
-
-export function Diary({ onBack }) {
-  const { items, actions, today } = useApp();
-  const [editing, setEditing] = useState(null);
-  const [text, setText] = useState('');
-  const [mood, setMood] = useState(3);
-  const [day, setDay] = useState(today);
-  const [confirm, setConfirm] = useState(null);
-  const entries = useMemo(
-    () =>
-      items
-        .filter((it) => it.type === 'diario')
-        .sort((a, b) => ((a.day || '') === (b.day || '') ? (b.createdAt || 0) - (a.createdAt || 0) : (a.day || '') < (b.day || '') ? 1 : -1)),
-    [items],
-  );
-  const last7 = entries.filter((e) => e.day >= addDays(today, -6) && e.mood);
-  const avg = last7.length ? last7.reduce((n, e) => n + e.mood, 0) / last7.length : null;
-
-  function reset() {
-    setEditing(null);
-    setText('');
-    setMood(3);
-    setDay(today);
-  }
-  function save() {
-    const t = text.trim();
-    if (!t) {
-      sfx.error();
-      actions.toast('Scrivi qualcosa, anche una riga.');
-      return;
-    }
-    const base = editing || newItem({ type: 'diario' });
-    actions.save({ ...base, type: 'diario', title: t.slice(0, 60), notes: t, mood, day });
-    sfx.done();
-    reset();
-  }
-  function edit(e) {
-    sfx.open();
-    setEditing(e);
-    setText(e.notes || '');
-    setMood(e.mood || 3);
-    setDay(e.day || today);
-    window.scrollTo(0, 0);
-  }
-
-  return (
-    <div className="view spaces">
-      <SubHeader title="Diario" onBack={onBack} />
-      <section className="diary-composer">
-        <div className="mood-row" role="group" aria-label="Com’è andata?">
-          {MOODS.map((m) => (
-            <button
-              key={m.v}
-              type="button"
-              className={`mood m${m.v} ${mood === m.v ? 'on' : ''}`}
-              aria-pressed={mood === m.v}
-              aria-label={m.label}
-              title={m.label}
-              onClick={() => {
-                sfx.tap();
-                setMood(m.v);
-              }}
-            >
-              <Icon name={m.icon} size={24} />
-            </button>
-          ))}
-        </div>
-        <textarea className="input" rows={4} value={text} onChange={(e) => setText(e.target.value)} placeholder="Com’è andata oggi? Cosa ti porti dietro?" aria-label="Testo del diario" />
-        <div className="diary-actions">
-          <input className="input" type="date" value={day} max={today} onChange={(e) => setDay(e.target.value || today)} aria-label="Giorno" />
-          <span className="grow" />
-          {editing && (
-            <button className="btn ghost" onClick={reset}>
-              Annulla
-            </button>
-          )}
-          <button className="btn primary" onClick={save}>
-            <Icon name="Check" size={18} />
-            {editing ? 'Aggiorna' : 'Salva pagina'}
-          </button>
-        </div>
-      </section>
-
-      {avg != null && (
-        <p className="hint-line">
-          Umore medio negli ultimi 7 giorni: <strong>{MOODS[Math.round(avg) - 1].label.toLowerCase()}</strong> ({avg.toFixed(1)}/5).
-        </p>
-      )}
-
-      <div className="list">
-        {entries.map((e) => {
-          const m = MOODS[(e.mood || 3) - 1];
-          return (
-            <article key={e.id} className={`diary-entry m${e.mood || 3}`}>
-              <header>
-                <span className="diary-mood">
-                  <Icon name={m.icon} size={18} />
-                </span>
-                <strong>{longDate(e.day || today)}</strong>
-                <span className="grow" />
-                <button className="icon-btn small" aria-label="Modifica pagina" onClick={() => edit(e)}>
-                  <Icon name="Pencil" size={16} />
-                </button>
-                {confirm === e.id ? (
-                  <button
-                    className="btn danger small-btn"
-                    onClick={() => {
-                      actions.remove(e);
-                      setConfirm(null);
-                    }}
-                  >
-                    Elimina
-                  </button>
-                ) : (
-                  <button className="icon-btn small" aria-label="Elimina pagina" onClick={() => setConfirm(e.id)}>
-                    <Icon name="Trash2" size={16} />
-                  </button>
-                )}
-              </header>
-              <p>{e.notes}</p>
-            </article>
-          );
-        })}
-      </div>
-      {!entries.length && <Empty icon="NotebookPen" title="Il diario è vuoto" text="Scrivi la prima pagina qui sopra. Resta solo tua." />}
     </div>
   );
 }
@@ -292,8 +155,6 @@ export function Stats({ onBack }) {
     const oldest = open.reduce((o, it) => (!o || (it.createdAt || 0) < (o.createdAt || 0) ? it : o), null);
     const bought = items.filter((it) => it.type === 'oggetto' && isDone(it) && it.paidOn && it.paidOn >= from);
     const spent = bought.reduce((n, it) => n + (parsePrice(it.paid) || 0), 0);
-    const diary = items.filter((it) => it.type === 'diario' && it.day >= from && it.day <= today && it.mood);
-    const mood = diary.length ? diary.reduce((n, d) => n + d.mood, 0) / diary.length : null;
     return {
       total: events.length,
       avg: events.length / span,
@@ -310,7 +171,6 @@ export function Stats({ onBack }) {
       oldest: oldest ? { title: oldest.title, days: diffDays(today, new Date(oldest.createdAt || Date.now()).toISOString().slice(0, 10)) } : null,
       bought: bought.length,
       spent,
-      mood,
     };
   }, [items, areas, today, from, span, itemById]);
 
@@ -450,8 +310,7 @@ export function Stats({ onBack }) {
               Hai comprato {data.bought} {data.bought === 1 ? 'cosa' : 'cose'} dalla lista{data.spent > 0 ? `, per ${money(data.spent)}` : ''}.
             </li>
           )}
-          {data.mood != null && <li>Umore medio nel diario: {data.mood.toFixed(1)} su 5.</li>}
-          {!data.oldest && !data.bought && data.mood == null && <li>Più usi Opifex, più cose compaiono qui.</li>}
+          {!data.oldest && !data.bought && <li>Più usi Opifex, più cose compaiono qui.</li>}
         </ul>
       </section>
     </div>
@@ -544,8 +403,6 @@ export function MonthView({ onBack }) {
     const byArea = {};
     tasks.forEach((e) => e.item.area && (byArea[e.item.area] = (byArea[e.item.area] || 0) + 1));
     const topArea = Object.entries(byArea).sort((a, b) => b[1] - a[1])[0];
-    const diary = items.filter((it) => it.type === 'diario' && inM(it.day));
-    const moods = diary.filter((d) => d.mood);
     const medals = BADGES.filter((b) => inM(settings.badges?.[b.id]));
     const spent = items.filter((it) => it.type === 'oggetto' && inM(it.paidOn)).reduce((n, it) => n + (parsePrice(it.paid) || 0), 0);
     return {
@@ -557,8 +414,6 @@ export function MonthView({ onBack }) {
       activeDays: Object.keys(byDay).length,
       best,
       topArea: topArea ? { area: areas.find((a) => a.id === topArea[0]), n: topArea[1] } : null,
-      pages: diary.length,
-      mood: moods.length ? moods.reduce((n, d) => n + d.mood, 0) / moods.length : null,
       medals,
       spent,
       goals: items.filter((it) => it.type === 'obiettivo' && isDone(it) && inM(it.doneAt)),
@@ -625,14 +480,8 @@ export function MonthView({ onBack }) {
             </li>
           )}
           {r.topHabits.length > 0 && <li>Abitudini più costanti: {r.topHabits.map((h) => `${h.it.title} (${h.n})`).join(', ')}.</li>}
-          {r.pages > 0 && (
-            <li>
-              Pagine di diario: {r.pages}
-              {r.mood != null ? `, umore medio ${r.mood.toFixed(1)} su 5` : ''}.
-            </li>
-          )}
           {r.spent > 0 && <li>Spesi per le cose della lista: {money(r.spent)}.</li>}
-          {!r.tasks && !r.checks && !r.pages && <li>Niente registrato in {name}.</li>}
+          {!r.tasks && !r.checks && <li>Niente registrato in {name}.</li>}
         </ul>
       </section>
     </div>

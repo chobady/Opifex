@@ -5,7 +5,7 @@ import { sfx } from '../lib/sound.js';
 import { ItemRow } from '../components/ItemRow.jsx';
 import { AreaRing } from '../components/Rings.jsx';
 import { Empty, SectionTitle } from '../components/ui.jsx';
-import { SubHeader, Someday, Diary, Achievements, Stats, ArchiveView, MonthView, DeadlinesView } from './Extras.jsx';
+import { SubHeader, Someday, Achievements, Stats, ArchiveView, MonthView, DeadlinesView } from './Extras.jsx';
 import { TYPES, isDone, sortItems, areaStats, newItem } from '../lib/model.js';
 import { PeopleList } from '../components/People.jsx';
 
@@ -20,7 +20,6 @@ const TILES = [
 
 const MORE = [
   { id: 'forse', icon: 'Hourglass', label: 'Un giorno, forse', text: 'Idee e desideri senza fretta' },
-  { id: 'diario', icon: 'NotebookPen', label: 'Diario', text: 'Com’è andata, giorno per giorno' },
   { id: 'traguardi', icon: 'Medal', label: 'Traguardi', text: 'Le medaglie che hai sbloccato' },
   { id: 'statistiche', icon: 'ChartNoAxesColumn', label: 'Statistiche', text: 'Cosa stai davvero facendo' },
   { id: 'mese', icon: 'CalendarRange', label: 'Il tuo mese', text: 'Riepilogo di fine mese' },
@@ -50,7 +49,6 @@ export function Spaces() {
   };
 
   if (sub === 'forse') return <Someday onBack={() => setSub(null)} />;
-  if (sub === 'diario') return <Diary onBack={() => setSub(null)} />;
   if (sub === 'traguardi') return <Achievements onBack={() => setSub(null)} />;
   if (sub === 'statistiche') return <Stats onBack={() => setSub(null)} />;
   if (sub === 'persone')

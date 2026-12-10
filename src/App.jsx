@@ -174,7 +174,10 @@ function Shell({ user }) {
       },
       create(partial = {}, opts = {}) {
         sfx.open();
-        setEditor({ item: newItem(partial), isNew: true, banner: opts.banner || null });
+        // Un nuovo impegno parte da oggi (si cambia nel campo Quando).
+        const dated = (partial.type || 'impegno') === 'impegno' && !partial.when && !partial.someday;
+        const base = dated ? { ...partial, when: { kind: 'date', date: todayStr(), time: null } } : partial;
+        setEditor({ item: newItem(base), isNew: true, banner: opts.banner || null });
       },
       propose(drafts, opts = {}) {
         const list = drafts.map((d) => draftToItem(d, opts.linkTo || null));

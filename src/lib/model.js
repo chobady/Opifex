@@ -112,7 +112,6 @@ export function newItem(partial = {}) {
     area: null,
     priority: 'normale',
     status: 'todo',
-    when: { kind: 'none', date: null, time: null },
     recur: '',
     checklist: [],
     links: [],

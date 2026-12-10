@@ -41,9 +41,6 @@ export const BADGES = [
   { id: 'areas3', icon: 'LayoutGrid', tier: 1, name: 'Mappa della vita', text: 'Crea 3 aree', test: (s) => s.areas >= 3 },
   { id: 'areas6', icon: 'LayoutGrid', tier: 2, name: 'Cartografo', text: 'Crea 6 aree', test: (s) => s.areas >= 6 },
 
-  { id: 'diary1', icon: 'NotebookPen', tier: 1, name: 'Caro diario', text: 'Scrivi la prima pagina del diario', test: (s) => s.diary >= 1 },
-  { id: 'diary7', icon: 'NotebookPen', tier: 2, name: 'Sette pagine', text: 'Scrivi 7 pagine di diario', test: (s) => s.diary >= 7 },
-  { id: 'diary30', icon: 'Library', tier: 3, name: 'Cronista di sé', text: 'Scrivi 30 pagine di diario', test: (s) => s.diary >= 30 },
 
   { id: 'days7', icon: 'CalendarDays', tier: 1, name: 'Sette giorni attivi', text: 'Completa qualcosa in 7 giorni diversi', test: (s) => s.activeDays >= 7 },
   { id: 'days30', icon: 'CalendarDays', tier: 2, name: 'Trenta giorni attivi', text: 'Completa qualcosa in 30 giorni diversi', test: (s) => s.activeDays >= 30 },
@@ -68,7 +65,6 @@ export function badgeStats(items, areas, settings = {}, today) {
     advised: items.filter((it) => it.type === 'problema' && it.advice).length,
     bought: items.filter((it) => it.type === 'oggetto' && isDone(it)).length,
     areas: areas.length,
-    diary: items.filter((it) => it.type === 'diario').length,
     activeDays: new Set(events.map((e) => e.day)).size,
   };
 }

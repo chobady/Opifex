@@ -5,6 +5,8 @@ import { sfx } from '../lib/sound.js';
 import { Sheet, Chips, Field, Progress } from './ui.jsx';
 import { PhotoStrip } from './Photos.jsx';
 import { withWaiting } from './Waiting.jsx';
+import { suggestSteps } from '../lib/ai.js';
+import { cloudEnabled } from '../lib/firebase.js';
 import { TYPES, TYPE_IDS, PRIORITIES, STATUSES, RECURS, ADVANCES, DURATIONS, durationLabel, HABIT_MODES, DEFAULT_HABIT, isDoable, uid, matches, todayStr, addDays, goalProgress, toNumber } from '../lib/model.js';
 
 const WHEN = [
@@ -20,6 +22,8 @@ export function Editor({ item, isNew, banner, onSave, onAction, onDelete, onClos
   const [linking, setLinking] = useState(false);
   const [q, setQ] = useState('');
   const [confirmDelete, setConfirmDelete] = useState(false);
+  const [splitting, setSplitting] = useState(false);
+  const [splitError, setSplitError] = useState('');
   const set = (patch) => setD((cur) => ({ ...cur, ...patch }));
   const setWhen = (patch) => setD((cur) => ({ ...cur, when: { ...cur.when, ...patch } }));
   const doable = isDoable(d);
@@ -93,6 +97,41 @@ export function Editor({ item, isNew, banner, onSave, onAction, onDelete, onClos
   }
   const setMeasure = (patch) => setD((cur) => ({ ...cur, measure: { start: '', current: '', target: '', unit: '', ...(cur.measure || {}), ...patch } }));
 
+  // Su un elemento nuovo la data di oggi vale solo per gli impegni.
+  function changeType(type) {
+    if (!isNew) return set({ type });
+    const w = d.when || {};
+    const isDefault = w.kind === 'date' && w.date === todayStr() && !w.time;
+    if (type !== 'impegno' && isDefault) return set({ type, when: { kind: 'none', date: null, time: null } });
+    if (type === 'impegno' && (w.kind || 'none') === 'none') return set({ type, when: { kind: 'date', date: todayStr(), time: null } });
+    set({ type });
+  }
+
+  async function splitSteps() {
+    if (splitting) return;
+    if (!(d.title || '').trim()) {
+      setSplitError('Scrivi prima il titolo: Gemini parte da lì.');
+      return;
+    }
+    setSplitting(true);
+    setSplitError('');
+    sfx.tap();
+    try {
+      const steps = await suggestSteps({ item: d, areas });
+      const have = new Set((d.checklist || []).map((c) => c.t.trim().toLowerCase()));
+      const fresh = steps.filter((t) => !have.has(t.trim().toLowerCase()));
+      if (!fresh.length) setSplitError('Gemini non ha trovato passi nuovi da aggiungere.');
+      else {
+        setD((cur) => ({ ...cur, checklist: [...(cur.checklist || []), ...fresh.map((t) => ({ id: uid(), t, done: false }))] }));
+        sfx.done();
+      }
+    } catch (err) {
+      setSplitError(err.message || 'Gemini non ha risposto. Riprova.');
+    } finally {
+      setSplitting(false);
+    }
+  }
+
   function addStep() {
     const t = step.trim();
     if (!t) return;
@@ -158,7 +197,7 @@ export function Editor({ item, isNew, banner, onSave, onAction, onDelete, onClos
       </label>
 
       <Field label="Tipo">
-        <Chips options={typeOptions} value={d.type} onChange={(type) => set({ type })} label="Tipo" />
+        <Chips options={typeOptions} value={d.type} onChange={changeType} label="Tipo" />
       </Field>
 
       <Field label="Importanza">
@@ -385,6 +424,13 @@ export function Editor({ item, isNew, banner, onSave, onAction, onDelete, onClos
             <Icon name="Plus" size={18} />
           </button>
         </div>
+        {cloudEnabled && !isHabit && (
+          <button type="button" className={`btn ghost split-btn ${splitting ? 'busy' : ''}`} onClick={splitSteps} disabled={splitting}>
+            <Icon name={splitting ? 'LoaderCircle' : 'Sparkles'} size={18} />
+            {splitting ? 'Gemini sta spacchettando…' : (d.checklist || []).length ? 'Altri passi con Gemini' : 'Spacchetta in passi con Gemini'}
+          </button>
+        )}
+        {splitError && <p className="field-hint split-error">{splitError}</p>}
       </Field>
 
       <Field label="Collegati" hint={isNew ? 'Potrai collegare altri elementi dopo aver salvato.' : null}>

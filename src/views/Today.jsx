@@ -6,7 +6,7 @@ import { Capture } from '../components/Capture.jsx';
 import { Rings, RingsLegend, AreaRing } from '../components/Rings.jsx';
 import { ItemRow } from '../components/ItemRow.jsx';
 import { Empty, SectionTitle } from '../components/ui.jsx';
-import { PRIORITIES, ringStats, stageStats, areaStats, isDoable, isDone, isDueToday, isOverdue, doneOn, sortItems, longDate, habitScheduled, habitStreak, upcoming, behind, startOfWeek, diffDays, relativeDate, monthLabel, addDays, reviewWeek } from '../lib/model.js';
+import { PRIORITIES, ringStats, stageStats, areaStats, isDoable, isDone, isDueToday, isOverdue, doneOn, sortItems, longDate, habitScheduled, habitStreak, upcoming, behind, startOfWeek, monthLabel, addDays, reviewWeek } from '../lib/model.js';
 import { cloudEnabled } from '../lib/firebase.js';
 
 export function Today() {
