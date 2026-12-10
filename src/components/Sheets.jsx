@@ -1,14 +1,14 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { CAL_COLORS } from '../lib/calendars.js';
 import { pingAssistant } from '../lib/ai.js';
-import { subscribePush, currentPushId, testPush, pushSupported, isIOS, isStandalone } from '../lib/push.js';
+import { exportBackup, importBackup, readBackupFile } from '../lib/backup.js';
 import { Icon, ICON_GROUPS, AREA_SUGGESTIONS } from '../lib/icons.jsx';
 import { useApp } from '../lib/ctx.js';
 import { sfx, soundEnabled, setSoundEnabled } from '../lib/sound.js';
 import { cloudEnabled, logout } from '../lib/firebase.js';
 import { Sheet, Field, Empty, Chips } from './ui.jsx';
 import { ItemRow, ItemMeta } from './ItemRow.jsx';
-import { TYPES, isDone, matches, sortItems, uid, parsePrice, todayStr } from '../lib/model.js';
+import { TYPES, isDone, matches, sortItems, uid, parsePrice, todayStr, diffDays } from '../lib/model.js';
 
 /* ---------- proposte dell'assistente ---------- */
 export function Proposals({ drafts, onEdit, onDiscard, onSaveAll, onClose }) {
@@ -284,97 +284,116 @@ export function AreaEditor({ area, onClose }) {
   );
 }
 
-/* ---------- notifiche ---------- */
-const LEADS = [
-  { id: '60', label: '1 ora' },
-  { id: '120', label: '2 ore' },
-  { id: '180', label: '3 ore' },
-  { id: '1440', label: '1 giorno' },
-];
-
-function NotificationsBox() {
+/* ---------- riepilogo del mattino ---------- */
+function MorningBox() {
   const { settings, actions } = useApp();
-  const [mine, setMine] = useState(null);
-  const [busy, setBusy] = useState(false);
-  const [msg, setMsg] = useState('');
-  const devices = Object.keys(settings.push || {}).length;
-  const on = !!(mine && settings.push?.[mine]);
-  const lead = String(settings.notifyLead || 60);
-
-  useEffect(() => {
-    currentPushId().then(setMine).catch(() => {});
-  }, []);
-
-  async function enable() {
-    setBusy(true);
-    setMsg('');
-    try {
-      const { id, sub } = await subscribePush();
-      await actions.saveSettings({ push: { [id]: sub } });
-      setMine(id);
-      sfx.done();
-      setMsg('Attivate. Ora tocca “Prova” per controllare che arrivino.');
-    } catch (e) {
-      sfx.error();
-      setMsg(e.message);
-    } finally {
-      setBusy(false);
-    }
-  }
-  async function test() {
-    setBusy(true);
-    setMsg('');
-    try {
-      const r = await testPush();
-      setMsg(r.sent ? `Inviata a ${r.sent} ${r.sent === 1 ? 'dispositivo' : 'dispositivi'}: dovrebbe arrivare tra pochi secondi.` : 'Nessun dispositivo l’ha ricevuta: riattiva le notifiche.');
-    } catch (e) {
-      setMsg(e.message);
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  const needsHome = isIOS() && !isStandalone();
   return (
     <section className="shortcut-box">
       <h3>
-        <Icon name="Bell" size={18} /> Notifiche
+        <Icon name="Sunrise" size={18} /> Riepilogo del mattino
       </h3>
-      {!cloudEnabled ? (
-        <p className="sheet-intro">Servono il login e il cloud.</p>
-      ) : needsHome ? (
-        <p className="sheet-intro">Su iPhone le notifiche funzionano solo aprendo Opifex dall’icona sulla schermata Home: in Safari tocca Condividi → “Aggiungi alla schermata Home”, poi apri Opifex da lì e torna qui.</p>
-      ) : !pushSupported() ? (
-        <p className="sheet-intro">Questo browser non supporta le notifiche.</p>
-      ) : (
-        <>
-          <p className="sheet-intro">
-            {on ? 'Attive su questo dispositivo.' : 'Non ancora attive su questo dispositivo.'}
-            {devices > 0 && ` Dispositivi iscritti: ${devices}.`} Gli impegni con data senza orario e quelli “prima possibile” te li ricordo alle 9 del mattino.
-          </p>
-          <div className="row-btns">
-            <button className="btn primary" disabled={busy} onClick={enable}>
-              <Icon name="BellRing" size={18} />
-              {on ? 'Riattiva' : 'Attiva notifiche'}
-            </button>
-            {devices > 0 && (
-              <button className="btn ghost" disabled={busy} onClick={test}>
-                <Icon name="Send" size={18} />
-                Prova
-              </button>
-            )}
-          </div>
-        </>
-      )}
-      <span className="field-label sub">Riepilogo del mattino (notifica e in cima a Oggi)</span>
+      <p className="sheet-intro">Due frasi di Gemini su cosa ti aspetta oggi, in cima alla Home. Compare la prima volta che apri Opifex dopo quest’ora.</p>
       <Chips
         options={[{ id: 'off', label: 'No' }, ...['06:30', '07:00', '07:30', '08:00', '08:30'].map((t) => ({ id: t, label: t }))]}
         value={settings.morningOff ? 'off' : settings.morningAt || '07:00'}
         onChange={(v) => actions.saveSettings(v === 'off' ? { morningOff: true } : { morningOff: false, morningAt: v })}
         label="Riepilogo del mattino"
       />
-      <span className="field-label sub">Avvisami prima di un impegno con orario</span>
-      <Chips options={LEADS} value={LEADS.some((l) => l.id === lead) ? lead : '60'} onChange={(v) => actions.saveSettings({ notifyLead: Number(v) })} label="Anticipo" />
+    </section>
+  );
+}
+
+/* ---------- backup ---------- */
+function BackupBox() {
+  const app = useApp();
+  const { settings, actions, today } = app;
+  const [busy, setBusy] = useState('');
+  const [msg, setMsg] = useState('');
+  const [pending, setPending] = useState(null);
+  const fileRef = useRef(null);
+  const last = settings.lastBackup;
+  const age = last ? diffDays(today, last) : null;
+
+  async function save() {
+    setBusy('export');
+    setMsg('');
+    try {
+      const r = await exportBackup(app);
+      actions.saveSettings({ lastBackup: today });
+      sfx.done();
+      setMsg(`Backup pronto: ${r.items} elementi, ${r.photos} foto. Salvalo in File o su iCloud Drive.`);
+    } catch (e) {
+      if (e?.name !== 'AbortError') {
+        sfx.error();
+        setMsg(e.message || 'Non sono riuscito a creare il backup.');
+      }
+    } finally {
+      setBusy('');
+    }
+  }
+  async function pick(e) {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    setMsg('');
+    try {
+      setPending(await readBackupFile(file));
+    } catch (err) {
+      sfx.error();
+      setMsg(err.message);
+    }
+  }
+  async function restore() {
+    setBusy('import');
+    try {
+      const r = await importBackup(app, pending);
+      sfx.ring();
+      setMsg(`Ripristinati ${r.items} elementi, ${r.areas} aree e ${r.photos} foto.`);
+      setPending(null);
+    } catch (err) {
+      sfx.error();
+      setMsg(err.message || 'Ripristino non riuscito.');
+    } finally {
+      setBusy('');
+    }
+  }
+
+  return (
+    <section className="shortcut-box">
+      <h3>
+        <Icon name="HardDriveDownload" size={18} /> Backup
+      </h3>
+      <p className="sheet-intro">
+        Un file con tutto: impegni, aree, impostazioni e foto. Tienine uno recente in File o su iCloud Drive.{' '}
+        <strong className={age == null || age > 30 ? 'warn' : ''}>{last ? (age === 0 ? 'Ultimo backup: oggi.' : `Ultimo backup: ${age} ${age === 1 ? 'giorno' : 'giorni'} fa.`) : 'Non hai ancora fatto un backup.'}</strong>
+      </p>
+      <div className="row-btns">
+        <button className="btn primary" disabled={!!busy} onClick={save}>
+          <Icon name={busy === 'export' ? 'LoaderCircle' : 'Download'} size={18} />
+          Scarica backup
+        </button>
+        <button className="btn ghost" disabled={!!busy} onClick={() => fileRef.current?.click()}>
+          <Icon name="Upload" size={18} />
+          Ripristina
+        </button>
+        <input ref={fileRef} type="file" accept="application/json,.json" hidden onChange={pick} />
+      </div>
+      {pending && (
+        <div className="confirm-box">
+          <p>
+            Backup del {pending.date}: {pending.items.length} elementi, {pending.areas.length} aree, {Object.keys(pending.photos).length} foto. Gli elementi con lo stesso codice vengono sovrascritti, gli altri restano.
+          </p>
+          <div className="row-btns">
+            <button className="btn primary" disabled={!!busy} onClick={restore}>
+              <Icon name={busy === 'import' ? 'LoaderCircle' : 'RotateCcw'} size={18} />
+              Ripristina ora
+            </button>
+            <button className="btn ghost" disabled={!!busy} onClick={() => setPending(null)}>
+              Annulla
+            </button>
+          </div>
+        </div>
+      )}
       {msg && <p className="field-hint">{msg}</p>}
     </section>
   );
@@ -638,7 +657,9 @@ export function SettingsSheet({ onClose }) {
 
       <ContactsBox />
 
-      <NotificationsBox />
+      <MorningBox />
+
+      <BackupBox />
 
       {cloudEnabled && (
         <button className="setting" onClick={() => logout()}>
@@ -649,7 +670,7 @@ export function SettingsSheet({ onClose }) {
           </span>
         </button>
       )}
-      <p className="version">Opifex 0.7.0</p>
+      <p className="version">Opifex 0.8.0</p>
     </Sheet>
   );
 }

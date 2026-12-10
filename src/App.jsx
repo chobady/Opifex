@@ -4,7 +4,9 @@ import { Icon } from './lib/icons.jsx';
 import { sfx } from './lib/sound.js';
 import { store } from './lib/store.js';
 import { cloudEnabled, onAuth, lastUser } from './lib/firebase.js';
-import { newItem, complete, reopen, isDone, todayStr, relativeDate, uid, toggleHabitDay, habitStreak, doneOn } from './lib/model.js';
+import { newItem, complete, reopen, isDone, todayStr, relativeDate, uid, toggleHabitDay, habitStreak, doneOn, TYPES } from './lib/model.js';
+import { morningFacts, fallbackMorning } from './lib/morning.js';
+import { morningSummary } from './lib/ai.js';
 import { BADGES, badgeStats, earnedBadges } from './lib/badges.js';
 import { Today } from './views/Today.jsx';
 import { Login, Logo } from './views/Login.jsx';
@@ -108,11 +110,29 @@ function Shell({ user }) {
     document.documentElement.dataset.theme = theme;
   }, [theme]);
 
-  const showToast = useCallback((text) => {
+  // opts.undo: funzione per il tasto "Annulla" (il messaggio resta piu' a lungo).
+  const showToast = useCallback((text, opts = {}) => {
     clearTimeout(toastTimer.current);
-    setToast({ id: Date.now(), text });
-    toastTimer.current = setTimeout(() => setToast(null), 3400);
+    setToast({ id: Date.now(), text, undo: opts.undo || null });
+    toastTimer.current = setTimeout(() => setToast(null), opts.undo ? 7000 : 3400);
   }, []);
+
+  // Riepilogo del mattino: lo prepara Gemini la prima volta che apri l'app dopo l'ora scelta.
+  const morningAsked = useRef('');
+  useEffect(() => {
+    const s = data.settings;
+    if (!data.ready || !cloudEnabled || s.morningOff || s.morning?.date === today || morningAsked.current === today) return;
+    const at = /^\d{2}:\d{2}$/.test(s.morningAt || '') ? s.morningAt : '07:00';
+    const now = new Date();
+    const hhmm = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+    if (hhmm < at) return;
+    morningAsked.current = today;
+    const facts = morningFacts(items, today);
+    morningSummary(facts, today)
+      .catch(() => fallbackMorning(facts))
+      .then((text) => store.saveSettings(user.uid, { morning: { date: today, text } }))
+      .catch(() => {});
+  }, [data.ready, data.settings, items, today, user.uid]);
 
   // Medaglie: si sbloccano da sole e si ricordano nelle impostazioni.
   useEffect(() => {
@@ -137,6 +157,25 @@ function Shell({ user }) {
     [user.uid, showToast],
   );
 
+  // Elimina un elemento (e i collegamenti verso di lui) con la possibilita' di tornare indietro.
+  const removeWithUndo = useCallback(
+    (draft) => {
+      sfx.remove();
+      // Ripristino la versione salvata, non le modifiche non salvate dell'editor.
+      const item = itemById[draft.id] || draft;
+      const linked = (item.links || []).map((id) => itemById[id]).filter(Boolean);
+      linked.forEach((other) => persist({ ...other, links: (other.links || []).filter((x) => x !== item.id) }));
+      store.removeItem(user.uid, item.id).catch(() => showToast('Non sono riuscito a eliminare.'));
+      showToast(`Eliminato: ${item.title || TYPES[item.type]?.label || 'elemento'}.`, {
+        undo: () => {
+          persist(item);
+          linked.forEach((other) => persist(other));
+        },
+      });
+    },
+    [itemById, persist, showToast, user.uid],
+  );
+
   const actions = useMemo(() => {
     const draftToItem = (d, linkTo = null) => {
       const area = areas.find((a) => a.name.toLowerCase() === String(d.area || '').toLowerCase());
@@ -154,6 +193,7 @@ function Shell({ user }) {
         links: linkTo ? [linkTo] : [],
         checklist: (d.checklist || []).map((t) => ({ id: uid(), t, done: false })),
         price: d.price || '',
+        minutes: d.type === 'impegno' && d.minutes ? d.minutes : null,
       });
     };
     return {
@@ -189,12 +229,7 @@ function Shell({ user }) {
         return store.saveSettings(user.uid, patch).catch(() => showToast('Non sono riuscito a salvare le impostazioni.'));
       },
       remove(item) {
-        sfx.remove();
-        (item.links || []).forEach((id) => {
-          const other = itemById[id];
-          if (other) persist({ ...other, links: (other.links || []).filter((x) => x !== item.id) });
-        });
-        store.removeItem(user.uid, item.id).catch(() => showToast('Non sono riuscito a eliminare.'));
+        removeWithUndo(item);
       },
       advise(item) {
         sfx.open();
@@ -262,9 +297,16 @@ function Shell({ user }) {
       },
       removeArea(area) {
         sfx.remove();
-        items.filter((it) => it.area === area.id).forEach((it) => persist({ ...it, area: null }));
+        const inside = items.filter((it) => it.area === area.id);
+        inside.forEach((it) => persist({ ...it, area: null }));
         store.removeArea(user.uid, area.id).catch(() => showToast('Non sono riuscito a eliminare l’area.'));
         setSheet(null);
+        showToast(`Area “${area.name}” eliminata.`, {
+          undo: () => {
+            store.saveArea(user.uid, area).catch(() => {});
+            inside.forEach((it) => persist(it));
+          },
+        });
       },
       newArea() {
         sfx.open();
@@ -295,7 +337,7 @@ function Shell({ user }) {
         setFocus({ itemId: item.id });
       },
     };
-  }, [areas, items, itemById, today, persist, showToast, user.uid]);
+  }, [areas, items, today, persist, showToast, removeWithUndo, user.uid]);
 
   function saveFromEditor(next) {
     if (editor.draftIndex != null) {
@@ -346,12 +388,7 @@ function Shell({ user }) {
   }
 
   function deleteFromEditor(item) {
-    sfx.remove();
-    (item.links || []).forEach((id) => {
-      const other = itemById[id];
-      if (other) persist({ ...other, links: (other.links || []).filter((x) => x !== item.id) });
-    });
-    store.removeItem(user.uid, item.id).catch(() => showToast('Non sono riuscito a eliminare.'));
+    removeWithUndo(item);
     setEditor(null);
   }
 
@@ -464,8 +501,22 @@ function Shell({ user }) {
       {focus && itemById[focus.itemId] && <Focus item={itemById[focus.itemId]} onClose={() => (sfx.close(), setFocus(null))} />}
       </Suspense>
       {toast && (
-        <div key={toast.id} className="toast" role="status">
-          {toast.text}
+        <div key={toast.id} className={`toast ${toast.undo ? 'has-undo' : ''}`} role="status">
+          <span>{toast.text}</span>
+          {toast.undo && (
+            <button
+              className="toast-undo"
+              onClick={() => {
+                const run = toast.undo;
+                clearTimeout(toastTimer.current);
+                setToast(null);
+                sfx.tap();
+                run();
+              }}
+            >
+              <Icon name="Undo2" size={16} /> Annulla
+            </button>
+          )}
         </div>
       )}
     </AppCtx.Provider>

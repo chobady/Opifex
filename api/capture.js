@@ -20,6 +20,7 @@ function draftToItem(d, areas) {
     habit: habit ? { mode, perWeek: mode === 'times' ? 1 : 3 } : null,
     checklist: (d.checklist || []).map((t) => ({ id: uid(), t, done: false })),
     price: d.price || '',
+    minutes: d.type === 'impegno' && d.minutes ? d.minutes : null,
   });
 }
 

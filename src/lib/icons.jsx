@@ -225,6 +225,10 @@ import {
   CalendarCheck,
   Wand2,
   Link,
+  HardDriveDownload,
+  Download,
+  Upload,
+  RotateCcw,
 } from 'lucide-react';
 
 const MAP = {
@@ -453,6 +457,10 @@ const MAP = {
   CalendarCheck,
   Wand2,
   Link,
+  HardDriveDownload,
+  Download,
+  Upload,
+  RotateCcw,
 };
 
 // Libreria di icone tra cui scegliere per le aree, a gruppi.

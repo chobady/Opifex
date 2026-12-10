@@ -47,7 +47,9 @@ export const ADVANCES = [
 ];
 
 // Durate rapide in minuti.
-export const DURATIONS = [5, 15, 30, 60, 120];
+export const DURATIONS = [5, 15, 30, 60, 120, 240];
+// La durata della lista piu' vicina a una stima in minuti.
+export const snapDuration = (m) => (m > 0 ? DURATIONS.reduce((best, d) => (Math.abs(d - m) < Math.abs(best - m) ? d : best), DURATIONS[0]) : null);
 export const durationLabel = (m) => (!m ? '' : m < 60 ? `${m} min` : m % 60 ? `${Math.floor(m / 60)} h ${m % 60} min` : `${m / 60} h`);
 
 // I tipi che "si fanno" e quindi contano negli anelli e in bacheca.

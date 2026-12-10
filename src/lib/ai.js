@@ -89,6 +89,28 @@ export async function solveProblem({ item, areas, items, extra, images = [] }) {
   });
 }
 
+// Riepilogo del mattino (due frasi) a partire dai fatti della giornata.
+export async function morningSummary(facts, today) {
+  const data = await call({ mode: 'morning', facts, today, weekday: weekdayLong(today) });
+  const text = String(data.text || '').trim();
+  if (!text) throw new Error('vuoto');
+  return text;
+}
+
+// Stima quanti minuti servono per un impegno.
+export async function estimateMinutes({ item, areas }) {
+  const data = await call({
+    mode: 'estimate',
+    item: {
+      title: item.title || '',
+      notes: item.notes || '',
+      area: areas.find((a) => a.id === item.area)?.name || '',
+      steps: (item.checklist || []).filter((c) => !c.done).map((c) => c.t),
+    },
+  });
+  return { minutes: Number(data.minutes) || null, why: String(data.why || '') };
+}
+
 // Divide un impegno in passi concreti (testi brevi, in ordine).
 export async function suggestSteps({ item, areas }) {
   const today = todayStr();

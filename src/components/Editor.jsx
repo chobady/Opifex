@@ -5,7 +5,7 @@ import { sfx } from '../lib/sound.js';
 import { Sheet, Chips, Field, Progress } from './ui.jsx';
 import { PhotoStrip } from './Photos.jsx';
 import { withWaiting } from './Waiting.jsx';
-import { suggestSteps } from '../lib/ai.js';
+import { suggestSteps, estimateMinutes } from '../lib/ai.js';
 import { cloudEnabled } from '../lib/firebase.js';
 import { TYPES, TYPE_IDS, PRIORITIES, STATUSES, RECURS, ADVANCES, DURATIONS, durationLabel, HABIT_MODES, DEFAULT_HABIT, isDoable, uid, matches, todayStr, addDays, goalProgress, toNumber } from '../lib/model.js';
 
@@ -24,6 +24,7 @@ export function Editor({ item, isNew, banner, onSave, onAction, onDelete, onClos
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [splitting, setSplitting] = useState(false);
   const [splitError, setSplitError] = useState('');
+  const [estimate, setEstimate] = useState({ busy: false, text: '' });
   const set = (patch) => setD((cur) => ({ ...cur, ...patch }));
   const setWhen = (patch) => setD((cur) => ({ ...cur, when: { ...cur.when, ...patch } }));
   const doable = isDoable(d);
@@ -129,6 +130,23 @@ export function Editor({ item, isNew, banner, onSave, onAction, onDelete, onClos
       setSplitError(err.message || 'Gemini non ha risposto. Riprova.');
     } finally {
       setSplitting(false);
+    }
+  }
+
+  async function guessDuration() {
+    if (!(d.title || '').trim()) {
+      setEstimate({ busy: false, text: 'Scrivi prima il titolo.' });
+      return;
+    }
+    setEstimate({ busy: true, text: '' });
+    sfx.tap();
+    try {
+      const r = await estimateMinutes({ item: d, areas });
+      if (!r.minutes) throw new Error('Gemini non ha saputo stimarlo.');
+      setD((cur) => ({ ...cur, minutes: r.minutes }));
+      setEstimate({ busy: false, text: `Stima di Gemini: ${durationLabel(r.minutes)}${r.why ? `. ${r.why}` : ''}` });
+    } catch (err) {
+      setEstimate({ busy: false, text: err.message || 'Gemini non ha risposto. Riprova.' });
     }
   }
 
@@ -304,7 +322,7 @@ export function Editor({ item, isNew, banner, onSave, onAction, onDelete, onClos
             </div>
             <span className="field-label sub">Si ripete</span>
             <Chips options={RECURS} value={d.recur || ''} onChange={(recur) => set({ recur })} label="Ripetizione" />
-            <span className="field-label sub">Avvisami prima (scadenze)</span>
+            <span className="field-label sub">Mostralo “In arrivo” prima</span>
             <Chips options={ADVANCES} value={String(d.advanceDays || 0)} onChange={(v) => set({ advanceDays: Number(v) })} label="Anticipo" />
           </>
         )}
@@ -319,6 +337,13 @@ export function Editor({ item, isNew, banner, onSave, onAction, onDelete, onClos
             onChange={(v) => set({ minutes: v ? Number(v) : null })}
             label="Durata"
           />
+          {cloudEnabled && !isHabit && (
+            <button type="button" className={`btn ghost split-btn ${estimate.busy ? 'busy' : ''}`} onClick={guessDuration} disabled={estimate.busy}>
+              <Icon name={estimate.busy ? 'LoaderCircle' : 'Timer'} size={18} />
+              {estimate.busy ? 'Gemini sta stimando…' : 'Stima la durata con Gemini'}
+            </button>
+          )}
+          {estimate.text && <p className="field-hint">{estimate.text}</p>}
         </Field>
       )}
 

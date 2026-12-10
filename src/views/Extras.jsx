@@ -513,7 +513,7 @@ export function DeadlinesView({ onBack }) {
   return (
     <div className="view spaces">
       <SubHeader title="Scadenze" onBack={onBack} onAdd={() => add({ title: '', recur: 'yearly', advanceDays: 14 })} addLabel="Nuova" />
-      <p className="sheet-intro">Cose che tornano ogni mese o ogni anno. Te le ricordo in anticipo (compaiono in Oggi sotto “In arrivo” e ti arriva una notifica), e quando le segni fatte passano da sole alla volta dopo.</p>
+      <p className="sheet-intro">Cose che tornano ogni mese o ogni anno. Te le ricordo in anticipo (compaiono in Oggi sotto “In arrivo”), e quando le segni fatte passano da sole alla volta dopo.</p>
       <div className="list">
         {list.map((it) => (
           <div key={it.id} className="deadline-line">

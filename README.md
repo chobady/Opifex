@@ -6,8 +6,8 @@ Scura, neon, con gli anelli. Funziona su iPhone e computer.
 **Stato: fase 1 (base).** Ci sono: cattura rapida con assistente, anelli di oggi, focus,
 calendario (settimana e agenda), bacheca kanban, aree con icone, spazi per obiettivi /
 abitudini / problemi / oggetti / inbox, collegamenti tra elementi, chat con l'assistente,
-suoni e animazioni. In arrivo: notifiche iPhone, calendario Apple, traguardi, statistiche,
-diario, collegamento con Salvadanaio.
+suoni e animazioni. Anche: calendario Apple, traguardi, statistiche,
+backup, collegamento con Salvadanaio.
 
 ## Come metterla online (una volta sola)
 
@@ -52,7 +52,7 @@ Da quel momento usi le stesse credenziali su tutti i dispositivi.
 
 ### 7. iPhone
 Apri l'app in **Safari** → tasto **Condividi** → **Aggiungi a Home**.
-Usala sempre dall'icona: servirà anche per le notifiche.
+Usala dall'icona: si apre a tutto schermo come un'app.
 
 ## Note tecniche
 - Vite + React, Firebase (Auth + Firestore), funzione serverless `api/gemini.js` su Vercel.
