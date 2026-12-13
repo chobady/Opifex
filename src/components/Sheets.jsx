@@ -1,7 +1,9 @@
-import { useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { CAL_COLORS } from '../lib/calendars.js';
 import { pingAssistant } from '../lib/ai.js';
 import { exportBackup, importBackup, readBackupFile } from '../lib/backup.js';
+import { isNative, notifyPermission, exactAlarms, openExactAlarmSettings, testReminder } from '../lib/native.js';
+import { reminderSettings } from '../lib/reminders.js';
 import { Icon, ICON_GROUPS, AREA_SUGGESTIONS } from '../lib/icons.jsx';
 import { useApp } from '../lib/ctx.js';
 import { sfx, soundEnabled, setSoundEnabled } from '../lib/sound.js';
@@ -299,6 +301,103 @@ function MorningBox() {
         onChange={(v) => actions.saveSettings(v === 'off' ? { morningOff: true } : { morningOff: false, morningAt: v })}
         label="Riepilogo del mattino"
       />
+    </section>
+  );
+}
+
+/* ---------- app Android: promemoria ---------- */
+const APK_URL = 'https://github.com/chobady/Opifex/releases/latest/download/opifex.apk';
+
+function PhoneBox() {
+  const { settings, actions } = useApp();
+  const [perm, setPerm] = useState('');
+  const [exact, setExact] = useState('granted');
+  const [msg, setMsg] = useState('');
+  const native = isNative();
+  const cfg = reminderSettings(settings);
+  useEffect(() => {
+    if (!native) return;
+    notifyPermission().then(setPerm).catch(() => setPerm('denied'));
+    exactAlarms().then(setExact).catch(() => {});
+  }, [native]);
+
+  if (!native)
+    return (
+      <section className="shortcut-box">
+        <h3>
+          <Icon name="Smartphone" size={18} /> App Android
+        </h3>
+        <p className="sheet-intro">Su Android Opifex può mandarti i promemoria da solo, senza server: installa l’app (dal telefono Android apri il link e consenti l’installazione).</p>
+        <a className="btn ghost" href={APK_URL}>
+          <Icon name="Download" size={18} /> Scarica l’APK
+        </a>
+      </section>
+    );
+
+  async function enable() {
+    const p = await notifyPermission(true);
+    setPerm(p);
+    if (p === 'granted') actions.saveSettings({ notifyOff: false });
+    else setMsg('Android ha negato il permesso: attivalo da Impostazioni del telefono → App → Opifex → Notifiche.');
+  }
+  async function test() {
+    setMsg('');
+    try {
+      await testReminder();
+      sfx.done();
+      setMsg('Fra pochi secondi arriva una notifica di prova.');
+    } catch (e) {
+      setMsg(e.message || 'Prova non riuscita.');
+    }
+  }
+
+  return (
+    <section className="shortcut-box">
+      <h3>
+        <Icon name="BellRing" size={18} /> Promemoria sul telefono
+      </h3>
+      <p className="sheet-intro">Li programma il telefono stesso, anche ad app chiusa. Si aggiornano ogni volta che apri Opifex.</p>
+      {perm !== 'granted' ? (
+        <button className="btn primary" onClick={enable}>
+          <Icon name="BellRing" size={18} /> Attiva le notifiche
+        </button>
+      ) : (
+        <>
+          <Chips options={[{ id: 'on', label: 'Attivi' }, { id: 'off', label: 'Spenti' }]} value={cfg.on ? 'on' : 'off'} onChange={(v) => actions.saveSettings({ notifyOff: v === 'off' })} label="Promemoria" />
+          {cfg.on && (
+            <>
+              <span className="field-label sub">Avvisami prima degli impegni con orario</span>
+              <Chips options={[15, 30, 60, 120].map((m) => ({ id: String(m), label: m < 60 ? `${m} min` : `${m / 60} h` }))} value={String(cfg.lead)} onChange={(v) => actions.saveSettings({ notifyLead: Number(v) })} label="Anticipo" />
+              <span className="field-label sub">Riepilogo della giornata</span>
+              <Chips
+                options={[{ id: 'off', label: 'No' }, ...['07:00', '07:30', '08:00', '08:30', '09:00'].map((t) => ({ id: t, label: t }))]}
+                value={cfg.digest ? cfg.digestAt : 'off'}
+                onChange={(v) => actions.saveSettings(v === 'off' ? { notifyDigestOff: true } : { notifyDigestOff: false, notifyDigestAt: v })}
+                label="Riepilogo"
+              />
+              <span className="field-label sub">Abitudini ancora da fare, la sera</span>
+              <Chips
+                options={[{ id: 'off', label: 'No' }, ...['20:00', '20:30', '21:00', '22:00'].map((t) => ({ id: t, label: t }))]}
+                value={cfg.habitsAt || 'off'}
+                onChange={(v) => actions.saveSettings({ notifyHabitsAt: v })}
+                label="Abitudini"
+              />
+            </>
+          )}
+          <div className="row-btns">
+            <button className="btn ghost" onClick={test}>
+              <Icon name="Send" size={18} /> Prova
+            </button>
+            {exact !== 'granted' && (
+              <button className="btn ghost" onClick={() => openExactAlarmSettings().then((r) => setExact(r.exact_alarm)).catch(() => {})}>
+                <Icon name="AlarmClock" size={18} /> Orari precisi
+              </button>
+            )}
+          </div>
+          {exact !== 'granted' && <p className="field-hint">Senza “Orari precisi” Android può ritardare gli avvisi di qualche minuto.</p>}
+        </>
+      )}
+      {msg && <p className="field-hint">{msg}</p>}
     </section>
   );
 }
@@ -656,6 +755,8 @@ export function SettingsSheet({ onClose }) {
       <WidgetBox />
 
       <ContactsBox />
+
+      <PhoneBox />
 
       <MorningBox />
 

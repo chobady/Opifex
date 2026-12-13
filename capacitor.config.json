@@ -1,0 +1,24 @@
+{
+  "appId": "app.opifex.life",
+  "appName": "Opifex",
+  "webDir": "dist",
+  "server": {
+    "url": "https://opifex-rho.vercel.app",
+    "errorPath": "offline.html",
+    "cleartext": false
+  },
+  "android": {
+    "backgroundColor": "#07090D"
+  },
+  "plugins": {
+    "LocalNotifications": {
+      "smallIcon": "ic_stat_opifex",
+      "iconColor": "#3DD6FF"
+    },
+    "SystemBars": {
+      "insetsHandling": "native",
+      "initialViewportFitValueHint": "cover",
+      "style": "DARK"
+    }
+  }
+}

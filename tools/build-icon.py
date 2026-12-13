@@ -29,9 +29,9 @@ def env(rz, ry):
     return v * (0.6 + 0.4 * np.clip(rz, 0, 1))
 
 
-def render(size, maskable=False):
+def render(size, maskable=False, scale=None):
     s = N
-    scale = 0.80 if maskable else 1.0
+    scale = scale or (0.80 if maskable else 1.0)
     y, x = np.mgrid[0:s, 0:s].astype(np.float32)
     x = (x + 0.5) / s - 0.5
     y = (y + 0.5) / s - 0.5
@@ -120,6 +120,75 @@ def render(size, maskable=False):
     return out.resize((size, size), Image.LANCZOS)
 
 
+def android(big):
+    """Icone e splash dell'app Android (cartella android/, se esiste)."""
+    res = os.path.join(ROOT, 'android', 'app', 'src', 'main', 'res')
+    if not os.path.isdir(res):
+        return
+    fg = render(1024, scale=0.62)  # icona adattiva: gli anelli dentro la zona sicura
+    dens = {'mdpi': 1, 'hdpi': 1.5, 'xhdpi': 2, 'xxhdpi': 3, 'xxxhdpi': 4}
+    circle = Image.new('L', (1024, 1024), 0)
+    from PIL import ImageDraw
+    ImageDraw.Draw(circle).ellipse((0, 0, 1023, 1023), fill=255)
+    for d, k in dens.items():
+        folder = os.path.join(res, f'mipmap-{d}')
+        os.makedirs(folder, exist_ok=True)
+        n = round(48 * k)
+        big.resize((n, n), Image.LANCZOS).save(os.path.join(folder, 'ic_launcher.png'))
+        rnd = big.resize((1024, 1024), Image.LANCZOS).convert('RGBA')
+        rnd.putalpha(circle)
+        rnd.resize((n, n), Image.LANCZOS).save(os.path.join(folder, 'ic_launcher_round.png'))
+        fg.resize((round(108 * k), round(108 * k)), Image.LANCZOS).save(os.path.join(folder, 'ic_launcher_foreground.png'))
+        # icona piccola delle notifiche: tre archi bianchi su trasparente (24 dp)
+        nfold = os.path.join(res, f'drawable-{d}')
+        os.makedirs(nfold, exist_ok=True)
+        stat_icon(round(24 * k)).save(os.path.join(nfold, 'ic_stat_opifex.png'))
+    with open(os.path.join(res, 'values', 'ic_launcher_background.xml'), 'w') as f:
+        f.write('<?xml version="1.0" encoding="utf-8"?>\n<resources>\n    <color name="ic_launcher_background">#F3F4F7</color>\n</resources>\n')
+    # splash (Android 11 e precedenti): fondo scuro dell'app con l'icona al centro
+    rounded = big.convert('RGBA')
+    mask = Image.new('L', big.size, 0)
+    ImageDraw.Draw(mask).rounded_rectangle((0, 0, big.width - 1, big.height - 1), radius=big.width * 0.22, fill=255)
+    rounded.putalpha(mask)
+    for root, _, files in os.walk(res):
+        if 'splash.png' in files:
+            p = os.path.join(root, 'splash.png')
+            w, h = Image.open(p).size
+            sp = Image.new('RGB', (w, h), (7, 9, 13))
+            n = int(min(w, h) * 0.28)
+            ic = rounded.resize((n, n), Image.LANCZOS)
+            sp.paste(ic, ((w - n) // 2, (h - n) // 2), ic)
+            sp.save(p)
+    print('icone Android scritte')
+
+
+def stat_icon(n):
+    from PIL import ImageDraw
+    S = n * 8
+    im = Image.new('L', (S, S), 0)
+    d = ImageDraw.Draw(im)
+    w = int(S * 0.085)
+    for R, frac in [(0.42, 0.80), (0.29, 0.68), (0.16, 0.58)]:
+        r = R * S
+        box = (S / 2 - r, S / 2 - r, S / 2 + r, S / 2 + r)
+        d.arc(box, -90, -90 + 360 * frac, fill=255, width=w)
+        # tappi tondi
+        import math
+        for a in (-90, -90 + 360 * frac):
+            cx = S / 2 + r * math.cos(math.radians(a)) - 0 
+            cy = S / 2 + r * math.sin(math.radians(a))
+            rr = w / 2 - 0.5
+            cx -= 0
+            # l'arco di PIL e' disegnato verso l'interno del box: centro della linea a r - w/2
+            cx = S / 2 + (r - w / 2) * math.cos(math.radians(a))
+            cy = S / 2 + (r - w / 2) * math.sin(math.radians(a))
+            d.ellipse((cx - rr, cy - rr, cx + rr, cy + rr), fill=255)
+    a = im.resize((n, n), Image.LANCZOS)
+    out = Image.new('RGBA', (n, n), (255, 255, 255, 0))
+    out.putalpha(a)
+    return out
+
+
 if __name__ == '__main__':
     pub = os.path.join(ROOT, 'public')
     big = render(512)
@@ -127,3 +196,5 @@ if __name__ == '__main__':
         (big if size == 512 else big.resize((size, size), Image.LANCZOS)).save(os.path.join(pub, name))
     render(512, maskable=True).save(os.path.join(pub, 'icon-maskable-512.png'))
     print('icone scritte in public/')
+    android(big)
+

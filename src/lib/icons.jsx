@@ -229,6 +229,8 @@ import {
   Download,
   Upload,
   RotateCcw,
+  Smartphone,
+  AlarmClock,
 } from 'lucide-react';
 
 const MAP = {
@@ -461,6 +463,8 @@ const MAP = {
   Download,
   Upload,
   RotateCcw,
+  Smartphone,
+  AlarmClock,
 };
 
 // Libreria di icone tra cui scegliere per le aree, a gruppi.

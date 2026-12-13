@@ -7,6 +7,8 @@ import { cloudEnabled, onAuth, lastUser } from './lib/firebase.js';
 import { newItem, complete, reopen, isDone, todayStr, relativeDate, uid, toggleHabitDay, habitStreak, doneOn, TYPES } from './lib/model.js';
 import { morningFacts, fallbackMorning } from './lib/morning.js';
 import { morningSummary } from './lib/ai.js';
+import { isNative, nativeListeners, notifyPermission, syncReminders } from './lib/native.js';
+import { buildReminders } from './lib/reminders.js';
 import { BADGES, badgeStats, earnedBadges } from './lib/badges.js';
 import { Today } from './views/Today.jsx';
 import { Login, Logo } from './views/Login.jsx';
@@ -98,6 +100,38 @@ function Shell({ user }) {
 
   useEffect(() => store.subscribe(user.uid, setData, () => setSyncError(true)), [user.uid]);
   useEffect(preload, []);
+
+  // App Android: promemoria programmati sul telefono (si ricalcolano a ogni modifica).
+  const [nativeTick, setNativeTick] = useState(0);
+  useEffect(() => {
+    if (!isNative()) return undefined;
+    let off = () => {};
+    let alive = true;
+    nativeListeners({
+      onOpen: (x) => openRef.current(x),
+      onBack: () => backRef.current(),
+      onResume: () => setNativeTick((t) => t + 1),
+    }).then((f) => (alive ? (off = f) : f()));
+    return () => {
+      alive = false;
+      off();
+    };
+  }, []);
+  const askedNotify = useRef(false);
+  useEffect(() => {
+    if (!isNative() || !data.ready || data.settings.notifyOff || askedNotify.current) return;
+    askedNotify.current = true;
+    notifyPermission(true)
+      .then(() => setNativeTick((t) => t + 1))
+      .catch(() => {});
+  }, [data.ready, data.settings.notifyOff]);
+  useEffect(() => {
+    if (!isNative() || !data.ready) return undefined;
+    const t = setTimeout(() => {
+      syncReminders(buildReminders(data.items, data.settings)).catch(() => {});
+    }, 1500);
+    return () => clearTimeout(t);
+  }, [data.ready, data.items, data.settings, nativeTick]);
 
   const { items, areas } = data;
   const announced = useRef(new Set());
@@ -421,6 +455,23 @@ function Shell({ user }) {
 
   const ctx = { user, items, areas, itemById, areaById, settings: data.settings, ready: data.ready, today, actions, spaceTab, chat, setChat };
   const sheetArea = sheet?.kind === 'area' ? areaById[sheet.areaId] : null;
+
+  // App Android: tasto Indietro e tocco sulle notifiche.
+  const backRef = useRef(() => false);
+  backRef.current = () => {
+    if (focus) return setFocus(null), true;
+    if (editor) return closeEditor(), true;
+    if (proposals) return closeProposals(), true;
+    if (sheet) return closeSheet(), true;
+    if (view !== 'oggi') return setView('oggi'), true;
+    return false;
+  };
+  const openRef = useRef(() => {});
+  openRef.current = (extra) => {
+    const it = extra?.itemId && itemById[extra.itemId];
+    if (it) actions.edit(it);
+    else setView(extra?.view || 'oggi');
+  };
 
   return (
     <AppCtx.Provider value={ctx}>
