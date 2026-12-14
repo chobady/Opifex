@@ -40,9 +40,11 @@ def render(size, maskable=False, scale=None):
     r = np.hypot(x, y)
     ang = (np.arctan2(x, -y)) % (2 * np.pi)  # 0 in alto, senso orario
 
-    # sfondo: bianco caldo che sfuma appena verso il grigio perla in basso
-    yy = np.mgrid[0:s, 0:s][0] / s
-    bg = np.stack([248 - 14 * yy, 249 - 12 * yy, 251 - 8 * yy], -1)
+    # sfondo: nero grafite, appena piu' chiaro dietro gli anelli (vignettatura morbida)
+    gy, gx = np.mgrid[0:s, 0:s] / s - 0.5
+    rad = np.clip(np.hypot(gx, gy + 0.03) / 0.72, 0, 1)
+    v = 30 * (1 - rad) ** 1.6 + 6
+    bg = np.stack([v, v * 1.04 + 1, v * 1.12 + 2], -1)
     img = bg.astype(np.float32)
 
     cover = np.zeros((s, s), np.float32)
@@ -102,14 +104,19 @@ def render(size, maskable=False, scale=None):
 
     # binari: leggermente incavati nel fondo
     gshade = groove ** 1.5
-    img = img * (1 - 0.10 * gshade[..., None])
+    # binario inciso: un filo piu' chiaro del fondo, con il bordo interno in ombra
+    img = img + 16 * gshade[..., None]
 
     # ombra morbida degli anelli, spostata in basso
     sh = Image.fromarray((cover * 255).astype(np.uint8)).resize((s // 4, s // 4), Image.BILINEAR)
     sh = sh.filter(ImageFilter.GaussianBlur(s / 4 * 0.025))
     sh = np.asarray(sh.resize((s, s), Image.BILINEAR), np.float32) / 255
     sh = np.roll(sh, int(s * 0.028), axis=0)
-    img = img * (1 - 0.22 * sh[..., None])
+    img = img * (1 - 0.5 * sh[..., None])
+    # alone colorato appena accennato sotto il metallo
+    glow = Image.fromarray(np.clip(col * cover[..., None], 0, 255).astype(np.uint8)).resize((s // 4, s // 4), Image.BILINEAR)
+    glow = glow.filter(ImageFilter.GaussianBlur(s / 4 * 0.03)).resize((s, s), Image.BILINEAR)
+    img = img + 0.22 * np.asarray(glow, np.float32)
     # ombra di contatto, piu' stretta e scura
     sh2 = Image.fromarray((cover * 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(s * 0.006))
     sh2 = np.roll(np.asarray(sh2, np.float32) / 255, int(s * 0.008), axis=0)
@@ -144,7 +151,7 @@ def android(big):
         os.makedirs(nfold, exist_ok=True)
         stat_icon(round(24 * k)).save(os.path.join(nfold, 'ic_stat_opifex.png'))
     with open(os.path.join(res, 'values', 'ic_launcher_background.xml'), 'w') as f:
-        f.write('<?xml version="1.0" encoding="utf-8"?>\n<resources>\n    <color name="ic_launcher_background">#F3F4F7</color>\n</resources>\n')
+        f.write('<?xml version="1.0" encoding="utf-8"?>\n<resources>\n    <color name="ic_launcher_background">#0B0C10</color>\n</resources>\n')
     # splash (Android 11 e precedenti): fondo scuro dell'app con l'icona al centro
     rounded = big.convert('RGBA')
     mask = Image.new('L', big.size, 0)
