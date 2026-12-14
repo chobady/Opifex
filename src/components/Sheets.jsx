@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { CAL_COLORS } from '../lib/calendars.js';
 import { pingAssistant } from '../lib/ai.js';
 import { exportBackup, importBackup, readBackupFile } from '../lib/backup.js';
-import { isNative, notifyPermission, exactAlarms, openExactAlarmSettings, testReminder } from '../lib/native.js';
+import { isNative, notifyPermission, exactAlarms, openExactAlarmSettings, testReminder, apkVersion, latestApk } from '../lib/native.js';
 import { reminderSettings } from '../lib/reminders.js';
 import { Icon, ICON_GROUPS, AREA_SUGGESTIONS } from '../lib/icons.jsx';
 import { useApp } from '../lib/ctx.js';
@@ -402,6 +402,64 @@ function PhoneBox() {
   );
 }
 
+/* ---------- aggiornamento ---------- */
+const APP_VERSION = '0.9.0';
+
+function UpdateBox() {
+  const native = isNative();
+  const [apk, setApk] = useState(null);
+  const [state, setState] = useState({ busy: false, msg: '', url: '' });
+  useEffect(() => {
+    if (native) apkVersion().then(setApk).catch(() => {});
+  }, [native]);
+
+  async function update() {
+    sfx.tap();
+    if (!native) {
+      // Web: scarico di nuovo la pagina e i file dell'ultima versione pubblicata.
+      setState({ busy: true, msg: 'Ricarico l’ultima versione…', url: '' });
+      try {
+        const reg = await navigator.serviceWorker?.getRegistration();
+        await reg?.update();
+      } catch {
+        /* niente service worker: basta ricaricare */
+      }
+      location.replace(`${location.pathname}?v=${Date.now()}`);
+      return;
+    }
+    // App Android: il contenuto si aggiorna da solo; qui controllo se c'e' un APK nuovo.
+    setState({ busy: true, msg: '', url: '' });
+    try {
+      const last = await latestApk();
+      if (last.build > (apk?.build || 0) && last.url) setState({ busy: false, msg: `C’è l’app Android versione ${last.build} (tu hai la ${apk?.build || '?'}).`, url: last.url });
+      else {
+        setState({ busy: false, msg: 'L’app è già aggiornata. Ricarico i contenuti…', url: '' });
+        setTimeout(() => location.reload(), 900);
+      }
+    } catch (e) {
+      setState({ busy: false, msg: e.message, url: '' });
+    }
+  }
+
+  return (
+    <section className="update-box">
+      <p className="version">
+        Opifex {APP_VERSION}
+        {native && apk ? ` · app Android ${apk.build}` : ''}
+      </p>
+      <button className="btn ghost" onClick={update} disabled={state.busy}>
+        <Icon name={state.busy ? 'LoaderCircle' : 'RefreshCw'} size={18} /> {native ? 'Cerca aggiornamenti' : 'Aggiorna l’app'}
+      </button>
+      {state.msg && <p className="field-hint">{state.msg}</p>}
+      {state.url && (
+        <a className="btn primary" href={state.url}>
+          <Icon name="Download" size={18} /> Scarica e installa
+        </a>
+      )}
+    </section>
+  );
+}
+
 /* ---------- backup ---------- */
 function BackupBox() {
   const app = useApp();
@@ -771,7 +829,7 @@ export function SettingsSheet({ onClose }) {
           </span>
         </button>
       )}
-      <p className="version">Opifex 0.8.0</p>
+      <UpdateBox />
     </Sheet>
   );
 }

@@ -72,6 +72,19 @@ export async function testReminder() {
   });
 }
 
+// Versione dell'APK installato (numero di build) e ultima pubblicata su GitHub.
+export async function apkVersion() {
+  const { App } = await load();
+  const info = await App.getInfo();
+  return { name: info.version, build: Number(info.build) || 0 };
+}
+export async function latestApk() {
+  const r = await fetch('https://api.github.com/repos/chobady/Opifex/releases/latest', { headers: { Accept: 'application/vnd.github+json' } });
+  if (!r.ok) throw new Error('GitHub non risponde, riprova più tardi.');
+  const j = await r.json();
+  return { build: Number(String(j.tag_name || '').replace(/\D/g, '')) || 0, url: j.assets?.find((a) => a.name === 'opifex.apk')?.browser_download_url };
+}
+
 // Tocco su una notifica, tasto Indietro, ritorno in primo piano.
 export async function nativeListeners({ onOpen, onBack, onResume }) {
   if (!isNative()) return () => {};
