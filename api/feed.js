@@ -69,7 +69,7 @@ export default async function handler(req, res) {
     const all = await db.list('items');
     if (url.searchParams.get('formato') === 'json') {
       res.setHeader('cache-control', 'no-store');
-      res.status(200).json({ today, time, next: upcoming(all, today, time, 5) });
+      res.status(200).json({ today, time, next: upcoming(all, today, time, 20) });
       return;
     }
     const body = buildIcs(all, today);
