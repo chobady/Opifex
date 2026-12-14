@@ -1,6 +1,7 @@
 // Calendario degli impegni di Opifex in formato .ics, in SOLA LETTURA, da abbonare con un'app calendario
 // (su Android: ICSx5, poi lo vedono Etar e la schermata di blocco di Satori).
-//   GET /api/feed?k=CHIAVE
+//   GET /api/feed?k=CHIAVE                  → calendario .ics
+//   GET /api/feed?k=CHIAVE&formato=json     → i prossimi impegni in JSON (lo usa Satori per la schermata di blocco, sempre aggiornata)
 // La CHIAVE non è il CAPTURE_TOKEN ma ne deriva (HMAC-SHA256(CAPTURE_TOKEN, "opifex-feed"), primi 32 caratteri):
 // chi la conosce può solo leggere gli impegni, non crearne. Satori la calcola da sé dal codice di cattura.
 import { createHmac } from 'node:crypto';
@@ -64,8 +65,14 @@ export default async function handler(req, res) {
     if (!sameSecret(url.searchParams.get('k'), feedKey(token))) throw fail(401, 'Chiave non valida.');
 
     const db = await userDb(ownerUid());
-    const { date: today } = romeNow();
-    const body = buildIcs(await db.list('items'), today);
+    const { date: today, time } = romeNow();
+    const all = await db.list('items');
+    if (url.searchParams.get('formato') === 'json') {
+      res.setHeader('cache-control', 'no-store');
+      res.status(200).json({ today, time, next: upcoming(all, today, time, 5) });
+      return;
+    }
+    const body = buildIcs(all, today);
 
     res.setHeader('content-type', 'text/calendar; charset=utf-8');
     res.setHeader('content-disposition', 'inline; filename="opifex.ics"');
@@ -76,6 +83,38 @@ export default async function handler(req, res) {
     res.setHeader('content-type', 'text/plain; charset=utf-8');
     res.status(err.status || 500).send(err.status ? err.message : 'Errore interno.');
   }
+}
+
+const dated = (all) =>
+  all.filter((it) => it.type === 'impegno' && !it.someday && it.when?.kind === 'date' && it.when.date && !(isDone(it) && !it.recur));
+
+function occurrences(all, from, to) {
+  const out = [];
+  for (const it of dated(all)) {
+    if (!it.recur) {
+      if (it.when.date >= from && it.when.date <= to) out.push({ it, day: it.when.date });
+      continue;
+    }
+    for (let d = it.when.date > from ? it.when.date : from; d <= to; d = addDays(d, 1)) {
+      if (occursOn(it, d)) out.push({ it, day: d });
+    }
+  }
+  return out;
+}
+
+// I prossimi n impegni da adesso: quelli con orario finiti da poco (fine passata) non contano più.
+export function upcoming(all, today, now, n = 5) {
+  const list = occurrences(all, today, addDays(today, 30))
+    .filter(({ it, day }) => {
+      if (day > today || !it.when.time) return true;
+      return endTime(day, it.when.time, it.minutes).time > now || endTime(day, it.when.time, it.minutes).date > day;
+    })
+    .sort((a, b) => (a.day + (a.it.when.time || '00:00')).localeCompare(b.day + (b.it.when.time || '00:00')));
+  return list.slice(0, n).map(({ it, day }) => ({
+    title: (PRIORITY_MARK[it.priority] || '') + (it.title || 'Impegno'),
+    date: day,
+    time: it.when.time || null,
+  }));
 }
 
 // Il file .ics con gli impegni datati (anche ricorrenti) da 7 giorni fa a 90 giorni avanti.
