@@ -8,6 +8,7 @@ import { Empty, SectionTitle } from '../components/ui.jsx';
 import { SubHeader, Someday, Achievements, Stats, ArchiveView, MonthView, DeadlinesView } from './Extras.jsx';
 import { TYPES, isDone, sortItems, areaStats, newItem } from '../lib/model.js';
 import { PeopleList } from '../components/People.jsx';
+import { HouseView } from './House.jsx';
 
 const TILES = [
   { id: 'nota', text: 'Pensieri ancora da ordinare' },
@@ -48,6 +49,7 @@ export function Spaces() {
     actions.go('spazi', s);
   };
 
+  if (sub === 'casa') return <HouseView onBack={() => setSub(null)} />;
   if (sub === 'forse') return <Someday onBack={() => setSub(null)} />;
   if (sub === 'traguardi') return <Achievements onBack={() => setSub(null)} />;
   if (sub === 'statistiche') return <Stats onBack={() => setSub(null)} />;
@@ -202,6 +204,14 @@ export function Spaces() {
           <span className="tile-count">{areas.length}</span>
           <strong>Aree</strong>
           <span className="tile-text">Le parti della tua vita, con le loro icone</span>
+        </button>
+        <button className="tile tile-house" onClick={() => setSub('casa')}>
+          <span className="tile-icon">
+            <Icon name="House" size={22} />
+          </span>
+          <span className="tile-count">{items.filter((it) => it.room && !isDone(it)).length}</span>
+          <strong>Casa</strong>
+          <span className="tile-text">Le stanze da pulire e riordinare</span>
         </button>
       </div>
 

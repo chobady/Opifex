@@ -232,9 +232,19 @@ import {
   Smartphone,
   AlarmClock,
   RefreshCw,
+  BedDouble,
+  UtensilsCrossed,
+  Toilet,
+  Armchair,
+  Warehouse,
 } from 'lucide-react';
 
 const MAP = {
+  BedDouble,
+  UtensilsCrossed,
+  Toilet,
+  Armchair,
+  Warehouse,
   House,
   Sofa,
   Bed,
@@ -475,6 +485,11 @@ export const ICON_GROUPS = [
     "label": "Casa",
     "icons": [
       "House",
+      "BedDouble",
+      "UtensilsCrossed",
+      "Toilet",
+      "Armchair",
+      "Warehouse",
       "Sofa",
       "Bed",
       "Bath",
