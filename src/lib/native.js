@@ -86,6 +86,33 @@ export async function latestApk() {
   return { build: Number(String(j.tag_name || '').replace(/\D/g, '')) || 0, url: j.assets?.find((a) => a.name === 'opifex.apk')?.browser_download_url };
 }
 
+// Notifiche push (assegnazioni nel gruppo): registra il telefono e restituisce il suo codice.
+// Se l'APK non ha google-services.json la registrazione fallisce e restituisce null.
+let pushTokenP = null;
+export function registerPush(onOpen) {
+  if (!isNative()) return Promise.resolve(null);
+  return (pushTokenP ||= (async () => {
+    const { PushNotifications } = await import('@capacitor/push-notifications');
+    const { LN } = await load();
+    try {
+      await ensureChannel(LN);
+    } catch {
+      /* canale gia' creato o non disponibile */
+    }
+    let p = (await PushNotifications.checkPermissions()).receive;
+    if (p !== 'granted') p = (await PushNotifications.requestPermissions()).receive;
+    if (p !== 'granted') return null;
+    PushNotifications.addListener('pushNotificationActionPerformed', (e) => onOpen(e.notification?.data || {}));
+    return new Promise((resolve) => {
+      const done = (v) => resolve(v);
+      PushNotifications.addListener('registration', (t) => done(t.value));
+      PushNotifications.addListener('registrationError', () => done(null));
+      PushNotifications.register().catch(() => done(null));
+      setTimeout(() => done(null), 15000);
+    });
+  })().catch(() => null));
+}
+
 // Tocco su una notifica, tasto Indietro, ritorno in primo piano.
 export async function nativeListeners({ onOpen, onBack, onResume }) {
   if (!isNative()) return () => {};

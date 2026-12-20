@@ -28,12 +28,13 @@ function serviceAccount() {
   }
 }
 
-let cached = null;
-async function accessToken(sa) {
+const cachedTokens = {};
+async function accessToken(sa, scope = 'https://www.googleapis.com/auth/datastore') {
+  const cached = cachedTokens[scope];
   if (cached && cached.exp > Date.now() + 60000) return cached.token;
   const key = await importPKCS8(sa.private_key, 'RS256');
   const now = Math.floor(Date.now() / 1000);
-  const assertion = await new SignJWT({ scope: 'https://www.googleapis.com/auth/datastore' })
+  const assertion = await new SignJWT({ scope })
     .setProtectedHeader({ alg: 'RS256', typ: 'JWT' })
     .setIssuer(sa.client_email)
     .setSubject(sa.client_email)
@@ -48,8 +49,27 @@ async function accessToken(sa) {
   });
   const data = await res.json().catch(() => ({}));
   if (!res.ok || !data.access_token) throw fail(502, 'Non riesco ad accedere a Firebase con la chiave di servizio.');
-  cached = { token: data.access_token, exp: Date.now() + 3000 * 1000 };
-  return cached.token;
+  cachedTokens[scope] = { token: data.access_token, exp: Date.now() + 3000 * 1000 };
+  return data.access_token;
+}
+
+// Invia una notifica push (Firebase Cloud Messaging) a un dispositivo Android.
+export async function sendPush(deviceToken, { title, body, data = {} }) {
+  const sa = serviceAccount();
+  const token = await accessToken(sa, 'https://www.googleapis.com/auth/firebase.messaging');
+  const res = await fetch(`https://fcm.googleapis.com/v1/projects/${sa.project_id}/messages:send`, {
+    method: 'POST',
+    headers: { authorization: `Bearer ${token}`, 'content-type': 'application/json' },
+    body: JSON.stringify({
+      message: {
+        token: deviceToken,
+        notification: { title, body },
+        data: Object.fromEntries(Object.entries(data).map(([k, v]) => [k, String(v)])),
+        android: { priority: 'HIGH', notification: { channel_id: 'opifex', icon: 'ic_stat_opifex', color: '#3DD6FF' } },
+      },
+    }),
+  });
+  return res.ok;
 }
 
 export const enc = (v) => {

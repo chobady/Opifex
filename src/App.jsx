@@ -4,11 +4,11 @@ import { AppCtx } from './lib/ctx.js';
 import { Icon } from './lib/icons.jsx';
 import { sfx } from './lib/sound.js';
 import { store } from './lib/store.js';
-import { cloudEnabled, onAuth, lastUser } from './lib/firebase.js';
+import { cloudEnabled, onAuth, lastUser, idToken } from './lib/firebase.js';
 import { newItem, complete, reopen, isDone, todayStr, relativeDate, uid, toggleHabitDay, habitStreak, doneOn, TYPES } from './lib/model.js';
 import { morningFacts, fallbackMorning } from './lib/morning.js';
 import { morningSummary } from './lib/ai.js';
-import { isNative, nativeListeners, notifyPermission, syncReminders } from './lib/native.js';
+import { isNative, nativeListeners, notifyPermission, syncReminders, registerPush } from './lib/native.js';
 import { buildReminders } from './lib/reminders.js';
 import { BADGES, badgeStats, earnedBadges } from './lib/badges.js';
 import { Today } from './views/Today.jsx';
@@ -101,6 +101,23 @@ function Shell({ user }) {
 
   useEffect(() => store.subscribe(user.uid, setData, () => setSyncError(true)), [user.uid]);
   useEffect(preload, []);
+
+  // App Android: registro il telefono per le notifiche delle assegnazioni e salvo il suo codice
+  // nel gruppo (cosi' chi ti assegna qualcosa sa dove mandare l'avviso).
+  const groupIds = (data.groups || []).map((g) => g.id).join(',');
+  useEffect(() => {
+    if (!isNative() || !data.ready || !groupIds) return;
+    registerPush((x) => openRef.current(x)).then((token) => {
+      if (!token) return;
+      for (const g of data.groups || []) {
+        const info = g.memberInfo?.[user.uid] || {};
+        const list = Array.isArray(info.push) ? info.push : [];
+        if (list[0] === token && info.lang === LANG) continue;
+        store.setMemberInfo(g.id, user.uid, { ...info, push: [token, ...list.filter((t) => t !== token)].slice(0, 3), lang: LANG }).catch(() => {});
+      }
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [data.ready, groupIds, user.uid]);
 
   // Lingua salvata nell'account (scelta su un altro dispositivo): la applico e ricarico una volta.
   useEffect(() => {
@@ -218,7 +235,23 @@ function Shell({ user }) {
       } else {
         delete next.assignee;
       }
-      return store.saveItem(user.uid, next, prev ? prev.group || null : undefined).catch(() => {
+      // Assegnato a un altro membro: gli arriva una notifica sul telefono (app Android).
+      const notify = cloudEnabled && next.group && next.assignee && next.assignee !== user.uid && !isDone(next) && (prev?.assignee !== next.assignee || prev?.group !== next.group);
+      return store
+        .saveItem(user.uid, next, prev ? prev.group || null : undefined)
+        .then(() => {
+          if (notify)
+            idToken()
+              .then((tok) =>
+                fetch('/api/assign', {
+                  method: 'POST',
+                  headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${tok}` },
+                  body: JSON.stringify({ gid: next.group, itemId: next.id }),
+                }),
+              )
+              .catch(() => {});
+        })
+        .catch(() => {
         sfx.error();
         showToast(tr('Non sono riuscito a salvare. Controlla la connessione.'));
       });
