@@ -16,7 +16,7 @@ const WHEN = [
 ];
 
 export function Editor({ item, isNew, banner, onSave, onAction, onDelete, onClose }) {
-  const { areas, items, itemById, actions, today } = useApp();
+  const { areas, items, itemById, actions, today, groups, user } = useApp();
   const [d, setD] = useState(item);
   const [step, setStep] = useState('');
   const [linking, setLinking] = useState(false);
@@ -225,6 +225,31 @@ export function Editor({ item, isNew, banner, onSave, onAction, onDelete, onClos
       <Field label="Area" hint={areas.length ? null : 'Non hai ancora aree: le crei da Spazi › Aree.'}>
         <Chips options={areaOptions} value={d.area || ''} onChange={(area) => set({ area: area || null })} label="Area" />
       </Field>
+
+      {(groups || []).length > 0 && ['impegno', 'problema', 'obiettivo'].includes(d.type) && (
+        <Field label="Condividi" hint={d.group ? 'Lo vedono tutti i membri del gruppo.' : null}>
+          <Chips
+            options={[{ id: '', label: 'Solo io', icon: 'Lock' }, ...groups.map((g) => ({ id: g.id, label: g.name, icon: 'Users' }))]}
+            value={d.group || ''}
+            onChange={(g) => set({ group: g || null, assignee: g ? d.assignee || null : null })}
+            label="Condividi"
+          />
+          {d.group && (
+            <>
+              <span className="field-label sub">Chi lo fa</span>
+              <Chips
+                options={[
+                  { id: '', label: 'Chiunque' },
+                  ...Object.entries(groups.find((g) => g.id === d.group)?.memberInfo || {}).map(([id, m]) => ({ id, label: id === user.uid ? `${m.name || 'Io'} (io)` : m.name || m.email || 'Membro' })),
+                ]}
+                value={d.assignee || ''}
+                onChange={(a) => set({ assignee: a || null })}
+                label="Chi lo fa"
+              />
+            </>
+          )}
+        </Field>
+      )}
 
       <Field label="Stato generale" hint={d.someday ? 'Non compare in Oggi né in Bacheca finché non lo riattivi.' : null}>
         <Chips

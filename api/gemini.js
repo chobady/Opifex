@@ -26,9 +26,13 @@ export async function verifyUser(req) {
       issuer: `https://securetoken.google.com/${cfg.projectId}`,
       audience: cfg.projectId,
     });
-    const owner = (process.env.OWNER_EMAIL || '').trim().toLowerCase();
-    if (owner && String(payload.email || '').toLowerCase() !== owner)
-      throw httpError(403, 'Questo account non è autorizzato a usare l’assistente.');
+    // OWNER_EMAIL (o ALLOWED_EMAILS) puo' contenere piu' email separate da virgola: tu e la tua famiglia.
+    const allowed = `${process.env.OWNER_EMAIL || ''},${process.env.ALLOWED_EMAILS || ''}`
+      .split(/[,;\s]+/)
+      .map((e) => e.trim().toLowerCase())
+      .filter(Boolean);
+    if (allowed.length && !allowed.includes(String(payload.email || '').toLowerCase()))
+      throw httpError(403, 'Questo account non è autorizzato a usare l’assistente: aggiungi la sua email a OWNER_EMAIL su Vercel.');
     return payload;
   } catch (err) {
     if (err.status) throw err;

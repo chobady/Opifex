@@ -3981,3 +3981,102 @@ textarea.input {
   align-items: center;
   gap: 6px;
 }
+
+.meta-group {
+  color: var(--violet-soft, #b69cff);
+}
+
+/* ---------- Spazi → Famiglia ---------- */
+.tile-group .tile-icon {
+  color: var(--violet-soft);
+}
+.members {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+  margin: 8px 0 16px;
+}
+.member {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  width: 72px;
+  border: 0;
+  background: none;
+  color: var(--text);
+  font: inherit;
+}
+.member-avatar {
+  display: grid;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  background: rgba(201, 184, 255, 0.14);
+  border: 1px solid rgba(201, 184, 255, 0.45);
+  color: var(--violet-soft);
+  font-family: var(--display);
+  font-weight: 700;
+}
+.member.me .member-avatar {
+  background: rgba(var(--cyan-rgb), 0.14);
+  border-color: var(--cyan);
+  color: var(--cyan);
+}
+.member-add {
+  cursor: pointer;
+}
+.member-add .member-avatar {
+  border-style: dashed;
+  background: transparent;
+}
+.member-name {
+  font-size: 0.78rem;
+  text-align: center;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+.invite-box {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 16px;
+  padding: 16px;
+  border: 1px solid rgba(201, 184, 255, 0.45);
+  border-radius: 16px;
+  text-align: center;
+  font-size: 0.9rem;
+}
+.invite-code {
+  font-family: var(--display);
+  font-size: 1.8rem;
+  letter-spacing: 0.18em;
+  color: var(--violet-soft);
+}
+.code-input {
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+}
+.warn-box {
+  padding: 12px 14px;
+  border: 1px solid rgba(255, 176, 32, 0.45);
+  border-radius: 12px;
+  color: var(--amber);
+  font-size: 0.9rem;
+}
+.field-hint.warn {
+  color: var(--amber);
+}
+.group-pick {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  text-align: left;
+}
+.room-group {
+  font-size: 0.7rem;
+  color: var(--violet-soft);
+}

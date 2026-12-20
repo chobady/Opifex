@@ -9,6 +9,7 @@ import { SubHeader, Someday, Achievements, Stats, ArchiveView, MonthView, Deadli
 import { TYPES, isDone, sortItems, areaStats, newItem } from '../lib/model.js';
 import { PeopleList } from '../components/People.jsx';
 import { HouseView } from './House.jsx';
+import { GroupView } from './Group.jsx';
 
 const TILES = [
   { id: 'nota', text: 'Pensieri ancora da ordinare' },
@@ -40,7 +41,7 @@ const EMPTY_TEXT = {
 };
 
 export function Spaces() {
-  const { items, areas, today, actions, spaceTab } = useApp();
+  const { items, allItems, areas, today, actions, spaceTab, groups } = useApp();
   const sub = spaceTab;
   const [showDone, setShowDone] = useState(false);
   const setSub = (s) => {
@@ -49,6 +50,7 @@ export function Spaces() {
     actions.go('spazi', s);
   };
 
+  if (sub === 'famiglia') return <GroupView onBack={() => setSub(null)} />;
   if (sub === 'casa') return <HouseView onBack={() => setSub(null)} />;
   if (sub === 'forse') return <Someday onBack={() => setSub(null)} />;
   if (sub === 'traguardi') return <Achievements onBack={() => setSub(null)} />;
@@ -212,6 +214,14 @@ export function Spaces() {
           <span className="tile-count">{items.filter((it) => it.room && !isDone(it)).length}</span>
           <strong>Casa</strong>
           <span className="tile-text">Le stanze da pulire e riordinare</span>
+        </button>
+        <button className="tile tile-group" onClick={() => setSub('famiglia')}>
+          <span className="tile-icon">
+            <Icon name="Users" size={22} />
+          </span>
+          <span className="tile-count">{allItems.filter((it) => it.group && !it.room && !isDone(it)).length}</span>
+          <strong>{groups.length === 1 ? groups[0].name : 'Famiglia'}</strong>
+          <span className="tile-text">{groups.length ? 'Cose in comune, e a chi toccano' : 'Condividi impegni con chi vive con te'}</span>
         </button>
       </div>
 

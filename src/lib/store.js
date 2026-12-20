@@ -11,9 +11,9 @@ const listeners = new Set();
 function readLocal() {
   try {
     const raw = JSON.parse(localStorage.getItem(LOCAL_KEY) || '{}');
-    return { items: raw.items || {}, areas: raw.areas || {}, settings: raw.settings || {} };
+    return { items: raw.items || {}, areas: raw.areas || {}, settings: raw.settings || {}, groups: raw.groups || {} };
   } catch {
-    return { items: {}, areas: {}, settings: {} };
+    return { items: {}, areas: {}, settings: {}, groups: {} };
   }
 }
 function writeLocal(next) {
@@ -31,6 +31,7 @@ function emitLocal() {
     items: Object.values(memory.items),
     areas: Object.values(memory.areas),
     settings: memory.settings,
+    groups: Object.values(memory.groups || {}),
     ready: true,
   };
   listeners.forEach((cb) => cb(snap));
@@ -74,6 +75,30 @@ const localStore = {
     delete all[id];
     localStorage.setItem(PHOTO_KEY, JSON.stringify(all));
   },
+  // Gruppi in modalita' locale: solo per provare le schermate (non si condivide davvero).
+  async createGroup(uid, { name, me }) {
+    const id = `g${Date.now().toString(36)}`;
+    writeLocal({ ...memory, groups: { ...memory.groups, [id]: { id, name, owner: uid, members: [uid], memberInfo: { [uid]: me }, rooms: [] } } });
+    return id;
+  },
+  async saveGroup(gid, patch) {
+    writeLocal({ ...memory, groups: { ...memory.groups, [gid]: { ...memory.groups[gid], ...clean(patch) } } });
+  },
+  async setMemberInfo(gid, uid, info) {
+    const g = memory.groups[gid];
+    writeLocal({ ...memory, groups: { ...memory.groups, [gid]: { ...g, memberInfo: { ...g.memberInfo, [uid]: info } } } });
+  },
+  async createInvite() {
+    return 'LOCALE00';
+  },
+  async joinGroup() {
+    throw new Error('local');
+  },
+  async leaveGroup(_uid, gid) {
+    const groups = { ...memory.groups };
+    delete groups[gid];
+    writeLocal({ ...memory, groups });
+  },
 };
 const PHOTO_KEY = 'opifex.photos.v1';
 function readPhotos() {
@@ -101,7 +126,7 @@ function writeCache(uid, snap) {
   clearTimeout(cacheTimer);
   cacheTimer = setTimeout(() => {
     try {
-      localStorage.setItem(CACHE_KEY, JSON.stringify({ uid, items: snap.items, areas: snap.areas, settings: snap.settings }));
+      localStorage.setItem(CACHE_KEY, JSON.stringify({ uid, items: snap.items, areas: snap.areas, settings: snap.settings, groups: snap.groups || [] }));
     } catch {
       /* spazio pieno: pazienza, la prossima apertura sara' solo un po' piu' lenta */
     }
@@ -111,7 +136,7 @@ const cloud = () => loadFirebase().then((m) => m.cloudStore);
 const lazyStore = {
   subscribe(uid, cb, onError) {
     const cached = readCache(uid);
-    if (cached) cb({ items: cached.items || [], areas: cached.areas || [], settings: cached.settings || {}, ready: false, cached: true });
+    if (cached) cb({ items: cached.items || [], areas: cached.areas || [], settings: cached.settings || {}, groups: cached.groups || [], ready: false, cached: true });
     let off = null;
     let stopped = false;
     cloud().then((cs) => {
@@ -132,7 +157,7 @@ const lazyStore = {
     };
   },
 };
-for (const k of ['saveItem', 'removeItem', 'saveArea', 'removeArea', 'saveSettings', 'savePhoto', 'getPhoto', 'removePhoto'])
+for (const k of ['saveItem', 'removeItem', 'saveArea', 'removeArea', 'saveSettings', 'savePhoto', 'getPhoto', 'removePhoto', 'createGroup', 'saveGroup', 'setMemberInfo', 'createInvite', 'joinGroup', 'leaveGroup'])
   lazyStore[k] = (...args) => cloud().then((cs) => cs[k](...args));
 
 export const store = cloudEnabled ? lazyStore : localStore;

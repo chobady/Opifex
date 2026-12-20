@@ -85,7 +85,7 @@ function useToday() {
 }
 
 function Shell({ user }) {
-  const [data, setData] = useState({ items: [], areas: [], settings: {}, ready: false });
+  const [data, setData] = useState({ items: [], areas: [], settings: {}, groups: [], ready: false });
   const [syncError, setSyncError] = useState(false);
   const [view, setView] = useState('oggi');
   const [spaceTab, setSpaceTab] = useState(null);
@@ -128,14 +128,24 @@ function Shell({ user }) {
   useEffect(() => {
     if (!isNative() || !data.ready) return undefined;
     const t = setTimeout(() => {
-      syncReminders(buildReminders(data.items, data.settings)).catch(() => {});
+      syncReminders(buildReminders(itemsRef.current, data.settings)).catch(() => {});
     }, 1500);
     return () => clearTimeout(t);
   }, [data.ready, data.items, data.settings, nativeTick]);
 
-  const { items, areas } = data;
+  // Elementi condivisi assegnati a un altro membro del gruppo: li vedi nello spazio del gruppo,
+  // ma non entrano nei tuoi anelli, in Oggi, in Bacheca o nei promemoria.
+  const { areas } = data;
+  const allItems = data.items;
+  const groups = useMemo(() => data.groups || [], [data.groups]);
+  const items = useMemo(() => allItems.filter((it) => !(it.group && it.assignee && it.assignee !== user.uid)), [allItems, user.uid]);
+  const itemsRef = useRef(items);
+  itemsRef.current = items;
   const announced = useRef(new Set());
-  const itemById = useMemo(() => Object.fromEntries(items.map((it) => [it.id, it])), [items]);
+  const itemById = useMemo(() => Object.fromEntries(allItems.map((it) => [it.id, it])), [allItems]);
+  const itemByIdRef = useRef(itemById);
+  itemByIdRef.current = itemById;
+  const myName = data.settings.displayName || (user.email || '').split('@')[0] || 'Io';
   const areaById = useMemo(() => Object.fromEntries(areas.map((a) => [a.id, a])), [areas]);
 
   // Tema colori.
@@ -183,11 +193,21 @@ function Shell({ user }) {
 
 
   const persist = useCallback(
-    (item) =>
-      store.saveItem(user.uid, { ...item, updatedAt: Date.now() }).catch(() => {
+    (item) => {
+      const prev = itemByIdRef.current[item.id];
+      const next = { ...item, updatedAt: Date.now() };
+      if (next.group) {
+        next.createdBy ||= prev?.createdBy || user.uid;
+        next.updatedBy = user.uid;
+        if (isDone(next) && !(prev && isDone(prev))) next.doneBy = user.uid;
+      } else {
+        delete next.assignee;
+      }
+      return store.saveItem(user.uid, next, prev ? prev.group || null : undefined).catch(() => {
         sfx.error();
         showToast('Non sono riuscito a salvare. Controlla la connessione.');
-      }),
+      });
+    },
     [user.uid, showToast],
   );
 
@@ -199,7 +219,7 @@ function Shell({ user }) {
       const item = itemById[draft.id] || draft;
       const linked = (item.links || []).map((id) => itemById[id]).filter(Boolean);
       linked.forEach((other) => persist({ ...other, links: (other.links || []).filter((x) => x !== item.id) }));
-      store.removeItem(user.uid, item.id).catch(() => showToast('Non sono riuscito a eliminare.'));
+      store.removeItem(user.uid, item.id, item.group || null).catch(() => showToast('Non sono riuscito a eliminare.'));
       showToast(`Eliminato: ${item.title || TYPES[item.type]?.label || 'elemento'}.`, {
         undo: () => {
           persist(item);
@@ -453,7 +473,44 @@ function Shell({ user }) {
     setProposals(null);
   }, []);
 
-  const ctx = { user, items, areas, itemById, areaById, settings: data.settings, ready: data.ready, today, actions, spaceTab, chat, setChat };
+  const groupActions = {
+    myName,
+    async createGroup(name) {
+      const gid = await store.createGroup(user.uid, { name, me: { name: myName, email: user.email || '' } });
+      sfx.ring();
+      return gid;
+    },
+    invite: (gid) => store.createInvite(user.uid, gid),
+    async join(code) {
+      const gid = await store.joinGroup(user.uid, code, { name: myName, email: user.email || '' });
+      sfx.ring();
+      return gid;
+    },
+    leave: (gid) => store.leaveGroup(user.uid, gid),
+    save: (gid, patch) => store.saveGroup(gid, patch),
+    async rename(name) {
+      await store.saveSettings(user.uid, { displayName: name });
+      await Promise.all(groups.map((g) => store.setMemberInfo(g.id, user.uid, { ...(g.memberInfo?.[user.uid] || {}), name, email: user.email || '' })));
+    },
+  };
+  const ctx = {
+    user,
+    items,
+    allItems,
+    areas,
+    itemById,
+    areaById,
+    settings: data.settings,
+    ready: data.ready,
+    today,
+    actions,
+    spaceTab,
+    chat,
+    setChat,
+    groups,
+    groupError: data.groupError || null,
+    groupActions,
+  };
   const sheetArea = sheet?.kind === 'area' ? areaById[sheet.areaId] : null;
 
   // App Android: tasto Indietro e tocco sulle notifiche.

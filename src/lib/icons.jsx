@@ -232,6 +232,9 @@ import {
   Smartphone,
   AlarmClock,
   RefreshCw,
+  KeyRound,
+  UserPlus,
+  Share2,
   BedDouble,
   UtensilsCrossed,
   Toilet,
@@ -240,6 +243,9 @@ import {
 } from 'lucide-react';
 
 const MAP = {
+  KeyRound,
+  UserPlus,
+  Share2,
   BedDouble,
   UtensilsCrossed,
   Toilet,

@@ -6,8 +6,10 @@ import { Bars, Progress } from './ui.jsx';
 import { TYPES, PRIORITY, isDone, isDoable, isOverdue, doneOn, whenLabel, relativeDate, goalProgress, habitStreak, habitOf, weekCount, addDays, money, parsePrice, durationLabel } from '../lib/model.js';
 
 export function ItemMeta({ item, showType = false, showArea = true }) {
-  const { areaById, today, itemById } = useApp();
+  const { areaById, today, itemById, groups, user } = useApp();
   const area = areaById[item.area];
+  const group = item.group ? (groups || []).find((g) => g.id === item.group) : null;
+  const who = (id) => (id === user?.uid ? 'tu' : group?.memberInfo?.[id]?.name || 'qualcuno');
   const isHabit = item.type === 'abitudine';
   const streak = isHabit ? habitStreak(item, today) : null;
   const habit = isHabit ? habitOf(item) : null;
@@ -20,6 +22,12 @@ export function ItemMeta({ item, showType = false, showArea = true }) {
     <span className="row-meta">
       <Bars priority={item.priority} />
       {showType && <span className="meta-bit">{TYPES[item.type]?.label}</span>}
+      {group && (
+        <span className="meta-bit meta-group" title={`Condiviso con ${group.name}`}>
+          <Icon name="Users" size={13} strokeWidth={1.8} />
+          {isDone(item) && item.doneBy ? `fatto da ${who(item.doneBy)}` : item.assignee ? (item.assignee === user?.uid ? 'tocca a te' : `tocca a ${who(item.assignee)}`) : group.name}
+        </span>
+      )}
       {showArea && area && (
         <span className="meta-bit meta-area">
           <Icon name={area.icon} size={13} strokeWidth={1.8} />

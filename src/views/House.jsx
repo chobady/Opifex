@@ -57,8 +57,11 @@ function guessIcon(name) {
 const taskTitle = (room) => `Pulire e riordinare: ${room.name}`;
 
 export function HouseView({ onBack }) {
-  const { items, areas, settings, today, actions } = useApp();
-  const rooms = settings.rooms || [];
+  const { allItems: items, areas, settings, today, actions, groups, groupActions } = useApp();
+  const mineRooms = (settings.rooms || []).map((r) => ({ ...r, gid: null }));
+  // Stanze condivise: stanno nel documento del gruppo, i loro impegni sono del gruppo.
+  const rooms = [...mineRooms, ...groups.flatMap((g) => (g.rooms || []).map((r) => ({ ...r, gid: g.id, gname: g.name })))];
+  const roomsOf = (gid) => rooms.filter((r) => (r.gid || null) === (gid || null)).map(({ gid: _g, gname: _n, ...r }) => r);
   const [editing, setEditing] = useState(!rooms.length);
   const [name, setName] = useState('');
   const [icon, setIcon] = useState('');
@@ -73,7 +76,17 @@ export function HouseView({ onBack }) {
       .sort((a, b) => b - a)[0];
   const casaArea = areas.find((a) => /^casa$/i.test(a.name || ''));
 
-  const saveRooms = (list) => actions.saveSettings({ rooms: list });
+  const saveRooms = (list, gid = null) => (gid ? groupActions.save(gid, { rooms: list }) : actions.saveSettings({ rooms: list }));
+  // Aggiorna una stanza nel posto dove sta (mia o del gruppo).
+  const updateRoom = (r, patch) => saveRooms(roomsOf(r.gid).map((x) => (x.id === r.id ? { ...x, ...patch } : x)), r.gid);
+  // Sposta una stanza tra "mia" e un gruppo.
+  function moveRoom(r, gid) {
+    const { gid: from, gname: _n, ...plain } = r;
+    if ((from || null) === (gid || null)) return;
+    sfx.tap();
+    saveRooms([...roomsOf(gid), plain], gid);
+    saveRooms(roomsOf(from).filter((x) => x.id !== r.id), from);
+  }
 
   function addRoom(n = name, ic = icon) {
     const clean = n.trim();
@@ -83,7 +96,7 @@ export function HouseView({ onBack }) {
       return;
     }
     sfx.done();
-    saveRooms([...rooms, { id: uid(), name: clean, icon: ic || guessIcon(clean) }]);
+    saveRooms([...roomsOf(null), { id: uid(), name: clean, icon: ic || guessIcon(clean) }]);
     setName('');
     setIcon('');
   }
@@ -94,7 +107,8 @@ export function HouseView({ onBack }) {
       type: 'impegno',
       title: taskTitle(r),
       room: r.id,
-      area: casaArea?.id || null,
+      group: r.gid || null,
+      area: r.gid ? null : casaArea?.id || null,
       priority: 'normale',
       when: { kind: 'date', date: today, time: null },
     };
@@ -122,8 +136,9 @@ export function HouseView({ onBack }) {
 
   function remove(r) {
     sfx.remove();
-    saveRooms(rooms.filter((x) => x.id !== r.id));
-    actions.toast(`Stanza “${r.name}” tolta.`, { undo: () => saveRooms([...(settings.rooms || []).filter((x) => x.id !== r.id), r]) });
+    const before = roomsOf(r.gid);
+    saveRooms(before.filter((x) => x.id !== r.id), r.gid);
+    actions.toast(`Stanza “${r.name}” tolta.`, { undo: () => saveRooms(before, r.gid) });
   }
 
   const missing = ROOM_PRESETS.filter((p) => !rooms.some((r) => r.name.toLowerCase() === p.name.toLowerCase()));
@@ -145,7 +160,7 @@ export function HouseView({ onBack }) {
             const days = last ? diffDays(today, last.toISOString().slice(0, 10)) : null;
             const late = t && t.when?.kind === 'date' && t.when.date < today;
             return (
-              <div key={r.id} className={`room ${t ? 'on' : ''}`}>
+              <div key={`${r.gid || 'me'}-${r.id}`} className={`room ${t ? 'on' : ''}`}>
                 <button
                   className="room-main"
                   aria-pressed={!!t}
@@ -156,6 +171,11 @@ export function HouseView({ onBack }) {
                     <Icon name={r.icon || 'House'} size={30} strokeWidth={1.5} />
                   </span>
                   <strong>{r.name}</strong>
+                  {r.gid && (
+                    <span className="room-group">
+                      <Icon name="Users" size={11} /> {r.gname}
+                    </span>
+                  )}
                   <span className="room-sub">
                     {t
                       ? late
@@ -192,8 +212,9 @@ export function HouseView({ onBack }) {
         <section className="rooms-edit">
           <SectionTitle right={rooms.length ? <button className="btn ghost small" onClick={() => setEditing(false)}>Fatto</button> : null}>Le tue stanze</SectionTitle>
 
+          {groups.length > 0 && <p className="field-hint">Il lucchetto vuol dire “solo tua”: toccalo per condividere la stanza con {groups[0].name}. Le stanze condivise le vedete tutti, e chi la sistema la segna per tutti.</p>}
           {rooms.map((r) => (
-            <div key={r.id} className="room-edit-row">
+            <div key={`${r.gid || 'me'}-${r.id}`} className="room-edit-row">
               <button className="icon-btn boxed" aria-label={`Cambia icona: ${r.name}`} onClick={() => setPicking(picking === r.id ? null : r.id)}>
                 <Icon name={r.icon || 'House'} size={20} />
               </button>
@@ -203,9 +224,19 @@ export function HouseView({ onBack }) {
                 aria-label="Nome della stanza"
                 onBlur={(e) => {
                   const v = e.target.value.trim();
-                  if (v && v !== r.name) saveRooms(rooms.map((x) => (x.id === r.id ? { ...x, name: v } : x)));
+                  if (v && v !== r.name) updateRoom(r, { name: v });
                 }}
               />
+              {groups.length > 0 && (
+                <button
+                  className={`icon-btn ${r.gid ? 'sel' : ''}`}
+                  aria-label={r.gid ? `Non condividere più: ${r.name}` : `Condividi con ${groups[0].name}: ${r.name}`}
+                  title={r.gid ? `Condivisa con ${r.gname}` : 'Solo tua'}
+                  onClick={() => moveRoom(r, r.gid ? null : groups[0].id)}
+                >
+                  <Icon name={r.gid ? 'Users' : 'Lock'} size={18} />
+                </button>
+              )}
               <button className="icon-btn" aria-label={`Togli: ${r.name}`} onClick={() => remove(r)}>
                 <Icon name="Trash2" size={18} />
               </button>
@@ -218,7 +249,7 @@ export function HouseView({ onBack }) {
                       aria-label={ic}
                       onClick={() => {
                         sfx.tap();
-                        saveRooms(rooms.map((x) => (x.id === r.id ? { ...x, icon: ic } : x)));
+                        updateRoom(r, { icon: ic });
                         setPicking(null);
                       }}
                     >
