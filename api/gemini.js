@@ -32,13 +32,53 @@ export async function verifyUser(req) {
       .split(/[,;\s]+/)
       .map((e) => e.trim().toLowerCase())
       .filter(Boolean);
-    if (allowed.length && !allowed.includes(String(payload.email || '').toLowerCase()))
-      throw httpError(403, 'Questo account non è autorizzato a usare l’assistente: aggiungi la sua email a OWNER_EMAIL su Vercel.');
+    const email = String(payload.email || '').toLowerCase();
+    if (allowed.length && !allowed.includes(email) && !(await sharesGroupWith(cfg.projectId, token, payload.user_id || payload.sub, allowed)))
+      throw httpError(403, 'Questo account non è autorizzato a usare l’assistente: entra nel gruppo di famiglia (Spazi → Famiglia) oppure aggiungi la sua email a OWNER_EMAIL su Vercel.');
     return payload;
   } catch (err) {
     if (err.status) throw err;
     throw httpError(401, 'Sessione scaduta: esci e accedi di nuovo.');
   }
+}
+
+// Chi e' nello stesso gruppo (Spazi → Famiglia) di un'email autorizzata usa l'assistente
+// con la stessa chiave, senza vederla. Leggo i suoi gruppi da Firestore con il suo stesso token:
+// le regole gli fanno vedere solo i gruppi di cui fa parte.
+const groupCache = new Map();
+export async function sharesGroupWith(projectId, token, uid, allowed) {
+  if (!uid) return false;
+  const hit = groupCache.get(uid);
+  if (hit && Date.now() - hit.at < 10 * 60 * 1000) return hit.ok;
+  let ok = false;
+  try {
+    const r = await fetch(`https://firestore.googleapis.com/v1/projects/${projectId}/databases/(default)/documents:runQuery`, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        structuredQuery: {
+          from: [{ collectionId: 'groups' }],
+          where: { fieldFilter: { field: { fieldPath: 'members' }, op: 'ARRAY_CONTAINS', value: { stringValue: uid } } },
+          limit: 20,
+        },
+      }),
+      signal: AbortSignal.timeout(6000),
+    });
+    if (r.ok) {
+      const rows = await r.json();
+      ok = rows.some((row) => {
+        const info = row.document?.fields?.memberInfo?.mapValue?.fields || {};
+        const members = (row.document?.fields?.members?.arrayValue?.values || []).map((v) => v.stringValue);
+        return Object.entries(info).some(
+          ([id, m]) => id !== uid && members.includes(id) && allowed.includes(String(m.mapValue?.fields?.email?.stringValue || '').toLowerCase()),
+        );
+      });
+    }
+  } catch {
+    ok = false;
+  }
+  groupCache.set(uid, { ok, at: Date.now() });
+  return ok;
 }
 
 function httpError(status, message) {
