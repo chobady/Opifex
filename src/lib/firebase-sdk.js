@@ -73,6 +73,25 @@ export const cloudStore = {
       got: { items: false, areas: false, settings: false, groups: false },
     };
     const groupSubs = {};
+    let stopped = false;
+    // Elementi di un gruppo. Se Firebase rifiuta la lettura (succede subito dopo aver creato
+    // il gruppo, prima che il server l'abbia registrato) riprovo invece di arrendermi.
+    const listenGroup = (gid, attempt) => {
+      groupSubs[gid] = onSnapshot(
+        collection(db, 'groups', gid, 'items'),
+        (s2) => {
+          state.groupItems[gid] = s2.docs.map((d) => ({ ...d.data(), id: d.id, group: gid }));
+          push();
+        },
+        () => {
+          delete groupSubs[gid];
+          if (stopped || attempt > 8) return;
+          setTimeout(() => {
+            if (!stopped && !groupSubs[gid] && state.groups.some((g) => g.id === gid)) listenGroup(gid, attempt + 1);
+          }, Math.min(30000, 1500 * 2 ** attempt));
+        },
+      );
+    };
     const push = () =>
       cb({
         items: [...state.items, ...Object.values(state.groupItems).flat()],
@@ -112,7 +131,9 @@ export const cloudStore = {
     );
     // Gruppi di cui faccio parte, e per ognuno i suoi elementi condivisi.
     // Se le regole di Firestore non sono ancora aggiornate i gruppi restano vuoti, il resto funziona.
-    const u4 = onSnapshot(
+    let u4 = () => {};
+    const listenGroups = (attempt) => {
+    u4 = onSnapshot(
       query(collection(db, 'groups'), where('members', 'array-contains', uid)),
       (snap) => {
         state.groups = snap.docs.map((d) => ({ ...d.data(), id: d.id }));
@@ -124,16 +145,7 @@ export const cloudStore = {
             delete groupSubs[gid];
             delete state.groupItems[gid];
           }
-        for (const gid of ids)
-          if (!groupSubs[gid])
-            groupSubs[gid] = onSnapshot(
-              collection(db, 'groups', gid, 'items'),
-              (s2) => {
-                state.groupItems[gid] = s2.docs.map((d) => ({ ...d.data(), id: d.id, group: gid }));
-                push();
-              },
-              () => {},
-            );
+        for (const gid of ids) if (!groupSubs[gid]) listenGroup(gid, 0);
         state.got.groups = true;
         push();
       },
@@ -141,9 +153,14 @@ export const cloudStore = {
         state.groupError = err?.code || 'error';
         state.got.groups = true;
         push();
+        // riprovo: per esempio dopo che hai pubblicato le regole nuove
+        if (!stopped && attempt < 8) setTimeout(() => !stopped && listenGroups(attempt + 1), Math.min(60000, 3000 * 2 ** attempt));
       },
     );
+    };
+    listenGroups(0);
     return () => {
+      stopped = true;
       u1();
       u2();
       u3();
