@@ -100,13 +100,14 @@ export const decFields = (f) => Object.fromEntries(Object.entries(f || {}).map((
 export async function userDb(uid) {
   const sa = serviceAccount();
   const token = await accessToken(sa);
-  const base = `https://firestore.googleapis.com/v1/projects/${sa.project_id}/databases/(default)/documents/users/${uid}`;
+  const root = `https://firestore.googleapis.com/v1/projects/${sa.project_id}/databases/(default)/documents`;
+  const base = `${root}/users/${uid}`;
   const auth = { authorization: `Bearer ${token}` };
-  async function list(coll) {
+  async function list(coll, from = base) {
     const out = [];
     let page = '';
     for (let i = 0; i < 20; i += 1) {
-      const res = await fetch(`${base}/${coll}?pageSize=300${page ? `&pageToken=${encodeURIComponent(page)}` : ''}`, { headers: auth });
+      const res = await fetch(`${from}/${coll}?pageSize=300${page ? `&pageToken=${encodeURIComponent(page)}` : ''}`, { headers: auth });
       if (!res.ok) throw fail(502, `Non riesco a leggere ${coll} da Firebase.`);
       const data = await res.json();
       for (const d of data.documents || []) out.push({ id: d.name.split('/').pop(), ...decFields(d.fields) });
@@ -141,7 +142,48 @@ export async function userDb(uid) {
     });
     if (!res.ok) throw fail(502, 'Non sono riuscito a salvare in Opifex.');
   }
-  return { list, get, patch, put };
+  // I miei elementi piu' quelli dei gruppi di famiglia (senza quelli assegnati ad altri).
+  // Quelli condivisi hanno _group con l'id del gruppo.
+  async function listAll() {
+    const mine = await list('items');
+    let groups = [];
+    try {
+      const res = await fetch(`${root}:runQuery`, {
+        method: 'POST',
+        headers: { ...auth, 'content-type': 'application/json' },
+        body: JSON.stringify({
+          structuredQuery: {
+            from: [{ collectionId: 'groups' }],
+            where: { fieldFilter: { field: { fieldPath: 'members' }, op: 'ARRAY_CONTAINS', value: { stringValue: uid } } },
+          },
+        }),
+      });
+      if (res.ok) groups = (await res.json()).filter((r) => r.document).map((r) => r.document.name.split('/').pop());
+    } catch {
+      groups = [];
+    }
+    const shared = [];
+    for (const gid of groups) {
+      try {
+        for (const it of await list('items', `${root}/groups/${gid}`)) if (!it.assignee || it.assignee === uid) shared.push({ ...it, _group: gid });
+      } catch {
+        /* gruppo non leggibile: lo salto */
+      }
+    }
+    return [...mine, ...shared];
+  }
+  // Salva un elemento nel posto giusto (mio o del gruppo).
+  async function putItem(it) {
+    const { _group, ...data } = it;
+    if (!_group) return put(`items/${it.id}`, data);
+    const res = await fetch(`${root}/groups/${_group}/items/${it.id}`, {
+      method: 'PATCH',
+      headers: { ...auth, 'content-type': 'application/json' },
+      body: JSON.stringify({ fields: encFields({ ...data, doneBy: uid, updatedBy: uid }) }),
+    });
+    if (!res.ok) throw fail(502, 'Non sono riuscito a salvare in Opifex.');
+  }
+  return { list, get, patch, put, listAll, putItem };
 }
 
 export function ownerUid() {

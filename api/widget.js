@@ -10,7 +10,7 @@ export default async function handler(req, res) {
     const url = new URL(req.url, 'http://x');
     if (!sameSecret(req.headers['x-opifex-token'] || url.searchParams.get('token'), process.env.CAPTURE_TOKEN)) throw fail(401, 'Codice non valido.');
     const db = await userDb(ownerUid());
-    const [items, settings] = await Promise.all([db.list('items'), db.get('meta/settings')]);
+    const [items, settings] = await Promise.all([db.listAll(), db.get('meta/settings')]);
     const { date: today, time } = romeNow();
     const st = stageStats(items, today);
     const pick = (it) => ({ title: it.title, priority: it.priority || 'normale', time: it.when?.time || null, late: isOverdue(it, today), status: it.status });

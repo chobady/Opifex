@@ -37,7 +37,7 @@ export default async function handler(req, res) {
     if (!text) throw fail(400, 'Cosa devo segnare come fatto?');
 
     const db = await userDb(ownerUid());
-    const items = await db.list('items');
+    const items = await db.listAll();
     const { date: today } = romeNow();
     const aperti = items.filter(
       (it) => !it.someday && ((it.type === 'impegno' && !isDone(it)) || (it.type === 'abitudine' && !doneOn(it, today))),
@@ -53,7 +53,7 @@ export default async function handler(req, res) {
     }
     const it = scored[0].it;
     const next = it.type === 'abitudine' ? toggleHabitDay(it, today) : complete(it, today);
-    await db.put(`items/${it.id}`, next);
+    await db.putItem(next);
     res.status(200).send(it.type === 'abitudine' ? `Fatto: ${it.title}, segnato per oggi.` : `Fatto: ${it.title}.`);
   } catch (err) {
     if (!err.status) console.error(err);

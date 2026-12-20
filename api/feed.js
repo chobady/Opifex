@@ -66,7 +66,7 @@ export default async function handler(req, res) {
 
     const db = await userDb(ownerUid());
     const { date: today, time } = romeNow();
-    const all = await db.list('items');
+    const all = await db.listAll();
     if (url.searchParams.get('formato') === 'json') {
       res.setHeader('cache-control', 'no-store');
       res.status(200).json({ today, time, next: upcoming(all, today, time, 20) });
