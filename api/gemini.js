@@ -1,3 +1,4 @@
+import { AsyncLocalStorage } from 'node:async_hooks';
 // Funzione serverless (Vercel): l'unico punto che conosce la chiave Gemini.
 // Accetta solo richieste di un utente che ha fatto il login su Opifex.
 import { createRemoteJWKSet, jwtVerify } from 'jose';
@@ -83,7 +84,13 @@ export async function generate(opts) {
   return (await generateFull(opts)).text;
 }
 
+// Lingua scelta nell'app (it/en): vale per tutta la richiesta in corso.
+const langStore = new AsyncLocalStorage();
+const EN_NOTE =
+  '\n\nIMPORTANT: the user has set the app to ENGLISH. Write every text meant for the user (answers, titles, notes, steps, summaries, explanations, reasons) in natural English, even though these instructions are in Italian. Keep JSON keys and fixed values (type, priority, whenKind, etc.) exactly as specified.';
+
 async function generateFull({ system, parts, history = [], json, search = false }) {
+  if (langStore.getStore() === 'en' && system) system += EN_NOTE;
   const key = process.env.GEMINI_API_KEY;
   if (!key) throw httpError(500, 'Manca la chiave GEMINI_API_KEY nelle impostazioni di Vercel.');
   const body = {
@@ -492,7 +499,7 @@ export default async function handler(req, res) {
       morning: handleMorning,
       ping: async () => ({ text: await generate({ system: 'Rispondi solo con: ok', parts: [{ text: 'ping' }] }), model: cachedModel }),
     };
-    const out = await (modes[body.mode] || handleCapture)(body);
+    const out = await langStore.run(body.lang === 'en' ? 'en' : 'it', () => (modes[body.mode] || handleCapture)(body));
     res.status(200).json(out);
   } catch (err) {
     if (!err.status) console.error(err);

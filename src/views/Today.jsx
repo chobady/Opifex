@@ -1,3 +1,4 @@
+import { tr } from '../lib/i18n.js';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Icon } from '../lib/icons.jsx';
 import { useApp } from '../lib/ctx.js';
@@ -76,13 +77,13 @@ export function Today() {
           {!cloudEnabled && (
             <button className="pill" onClick={() => actions.openSettings()}>
               <Icon name="HardDrive" size={14} />
-              Locale
+              {tr('Locale')}
             </button>
           )}
-          <button className="icon-btn boxed" aria-label="Cerca" onClick={() => actions.openSearch()}>
+          <button className="icon-btn boxed" aria-label={tr('Cerca')} onClick={() => actions.openSearch()}>
             <Icon name="Search" />
           </button>
-          <button className="icon-btn boxed" aria-label={`Inbox, ${inbox} pensieri da ordinare`} onClick={() => actions.go('spazi', 'nota')}>
+          <button className="icon-btn boxed" aria-label={tr('Inbox, {0} pensieri da ordinare', inbox)} onClick={() => actions.go('spazi', 'nota')}>
             <Icon name="Inbox" />
             {inbox > 0 && <span className="badge">{inbox}</span>}
           </button>
@@ -100,7 +101,7 @@ export function Today() {
 
           {asap.length > 0 && (
             <section className="asap-block">
-              <SectionTitle>Prima possibile</SectionTitle>
+              <SectionTitle>{tr('Prima possibile')}</SectionTitle>
               <div className="list">
                 {asap.map((it) => (
                   <ItemRow key={it.id} item={it} steps star />
@@ -111,7 +112,7 @@ export function Today() {
 
           {habits.length > 0 && (
             <section className="habit-block">
-              <SectionTitle right={<span className="section-note">{habits.filter((h) => doneOn(h, today)).length}/{habits.length}</span>}>Abitudini</SectionTitle>
+              <SectionTitle right={<span className="section-note">{habits.filter((h) => doneOn(h, today)).length}/{habits.length}</span>}>{tr('Abitudini')}</SectionTitle>
               <div className="habit-chips">
                 {habits.map((it) => {
                   const done = doneOn(it, today);
@@ -123,7 +124,7 @@ export function Today() {
                       <button
                         className={`habit-chip ${done ? 'on' : ''}`}
                         aria-pressed={done}
-                        aria-label={`${done ? 'Annulla' : 'Segna fatta'}: ${it.title}`}
+                        aria-label={`${done ? tr('Annulla') : tr('Segna fatta')}: ${it.title}`}
                         onClick={() => actions.toggleDone(it)}
                         onContextMenu={(e) => {
                           e.preventDefault();
@@ -133,11 +134,11 @@ export function Today() {
                         <span className="habit-chip-ico">
                           <Icon name={done ? 'Check' : area?.icon || 'Repeat'} size={16} strokeWidth={done ? 3 : 2} />
                         </span>
-                        <span className="habit-chip-name">{it.title || 'Abitudine'}</span>
+                        <span className="habit-chip-name">{it.title || tr('Abitudine')}</span>
                         {st.n > 0 && <span className="habit-chip-streak">{st.n}</span>}
                       </button>
                       {routine && (
-                        <button className="habit-play" aria-label={`Avvia la routine: ${it.title}`} onClick={() => actions.focus(it)}>
+                        <button className="habit-play" aria-label={tr('Avvia la routine: {0}', it.title)} onClick={() => actions.focus(it)}>
                           <Icon name="Play" size={16} />
                         </button>
                       )}
@@ -149,7 +150,7 @@ export function Today() {
           )}
 
           <section className="areas-block">
-            <SectionTitle>Aree</SectionTitle>
+            <SectionTitle>{tr('Aree')}</SectionTitle>
             <div className="areas-row">
               {sortedAreas.map((a) => (
                 <AreaRing key={a.id} area={a} stats={areaStats(items, a.id, today)} onClick={() => actions.openArea(a)} />
@@ -158,7 +159,7 @@ export function Today() {
                 <span className="area-ring-art dashed">
                   <Icon name="Plus" size={20} />
                 </span>
-                <span className="area-name">Nuova</span>
+                <span className="area-name">{tr('Nuova')}</span>
               </button>
             </div>
           </section>
@@ -168,17 +169,17 @@ export function Today() {
           <div className="quick-actions">
             <button className="quick" onClick={() => actions.open('time')}>
               <Icon name="Timer" size={18} />
-              Ho tempo
+              {tr('Ho tempo')}
             </button>
             {lateCount > 0 && (
               <button className="quick warn" onClick={() => actions.open('catchup')}>
                 <Icon name="CalendarClock" size={18} />
-                Rimetti in ordine <span className="quick-n">{lateCount}</span>
+                {tr('Rimetti in ordine ')}<span className="quick-n">{lateCount}</span>
               </button>
             )}
             <button className="quick" onClick={() => actions.open('review')}>
               <Icon name="ClipboardCheck" size={18} />
-              Revisione
+              {tr('Revisione')}
             </button>
           </div>
 
@@ -193,8 +194,8 @@ export function Today() {
             <button className="promo" onClick={() => actions.open('review')}>
               <Icon name="ClipboardCheck" size={22} />
               <span>
-                <strong>È il momento della revisione della settimana</strong>
-                <span>Cinque minuti: svuoti la Inbox, sistemi ciò che è indietro e scegli tre obiettivi.</span>
+                <strong>{tr('È il momento della revisione della settimana')}</strong>
+                <span>{tr('Cinque minuti: svuoti la Inbox, sistemi ciò che è indietro e scegli tre obiettivi.')}</span>
               </span>
               <Icon name="ChevronRight" size={18} />
             </button>
@@ -204,8 +205,8 @@ export function Today() {
             <button className="promo violet" onClick={() => actions.go('spazi', 'mese')}>
               <Icon name="CalendarRange" size={22} />
               <span>
-                <strong>Il riepilogo di {monthLabel(lastMonth + '-01').split(' ')[0]} è pronto</strong>
-                <span>Anelli chiusi, medaglie, abitudini e umore del mese.</span>
+                <strong>{tr('Il riepilogo di ')}{monthLabel(lastMonth + '-01').split(' ')[0]}{tr(' è pronto')}</strong>
+                <span>{tr('Anelli chiusi, medaglie, abitudini e umore del mese.')}</span>
               </span>
               <Icon name="ChevronRight" size={18} />
             </button>
@@ -213,7 +214,7 @@ export function Today() {
 
           {weekGoals.length > 0 && (
             <section>
-              <SectionTitle right={<span className="section-note">{weekGoals.filter(isDone).length}/{weekGoals.length}</span>}>Obiettivi della settimana</SectionTitle>
+              <SectionTitle right={<span className="section-note">{weekGoals.filter(isDone).length}/{weekGoals.length}</span>}>{tr('Obiettivi della settimana')}</SectionTitle>
               <div className="list">
                 {weekGoals.map((it) => (
                   <ItemRow key={it.id} item={it} steps showType />
@@ -223,13 +224,13 @@ export function Today() {
           )}
 
           <section>
-            <SectionTitle right={<span className="section-note">{focus.length}/3</span>}>Focus di oggi</SectionTitle>
+            <SectionTitle right={<span className="section-note">{focus.length}/3</span>}>{tr('Focus di oggi')}</SectionTitle>
             <div className="list">
               {focus.map((it) => (
                 <ItemRow key={it.id} item={it} steps star />
               ))}
             </div>
-            {!focus.length && <p className="hint-line">Tocca la stella accanto a un impegno per metterlo qui. Massimo tre.</p>}
+            {!focus.length && <p className="hint-line">{tr('Tocca la stella accanto a un impegno per metterlo qui. Massimo tre.')}</p>}
           </section>
 
           {late.length > 0 && (
@@ -237,11 +238,11 @@ export function Today() {
               <SectionTitle
                 right={
                   <button className="link-btn" onClick={() => actions.open('catchup')}>
-                    Rimetti in ordine
+                    {tr('Rimetti in ordine')}
                   </button>
                 }
               >
-                Scaduti
+                {tr('Scaduti')}
               </SectionTitle>
               <div className="list">
                 {late.map((it) => (
@@ -253,7 +254,7 @@ export function Today() {
 
           {now.length > 0 && (
             <section>
-              <SectionTitle>Oggi</SectionTitle>
+              <SectionTitle>{tr('Oggi')}</SectionTitle>
               <div className="list">
                 {now.map((it) => (
                   <ItemRow key={it.id} item={it} steps star />
@@ -264,7 +265,7 @@ export function Today() {
 
           {soon.length > 0 && (
             <section>
-              <SectionTitle>In arrivo</SectionTitle>
+              <SectionTitle>{tr('In arrivo')}</SectionTitle>
               <div className="list">
                 {soon.map((it) => (
                   <ItemRow key={it.id} item={it} steps showType />
@@ -276,12 +277,12 @@ export function Today() {
           {nothing && ready && (
             <Empty
               icon="Orbit"
-              title="Giornata libera"
-              text="Scrivi un pensiero qui sopra, oppure aggiungi un impegno."
+              title={tr('Giornata libera')}
+              text={tr('Scrivi un pensiero qui sopra, oppure aggiungi un impegno.')}
               action={
                 <button className="btn primary" onClick={() => actions.create({ when: { kind: 'date', date: today } })}>
                   <Icon name="Plus" size={18} />
-                  Nuovo impegno
+                  {tr('Nuovo impegno')}
                 </button>
               }
             />
@@ -291,7 +292,7 @@ export function Today() {
             <section>
               <button className="collapse" aria-expanded={showDone} onClick={() => setShowDone((v) => !v)}>
                 <Icon name={showDone ? 'ChevronDown' : 'ChevronRight'} size={16} />
-                Fatti oggi ({doneToday.length})
+                {tr('Fatti oggi (')}{doneToday.length})
               </button>
               {showDone && (
                 <div className="list">
@@ -306,7 +307,7 @@ export function Today() {
       </div>
 
     </div>
-      <button className="fab" aria-label="Nuovo elemento" onClick={() => actions.create({})}>
+      <button className="fab" aria-label={tr('Nuovo elemento')} onClick={() => actions.create({})}>
         <Icon name="Plus" size={26} />
       </button>
     </>

@@ -1,5 +1,6 @@
 // Spazi → Famiglia: gruppi condivisi. Impegni, problemi e obiettivi in comune,
 // con la possibilita' di assegnarli a un membro; si entra con un codice d'invito.
+import { tr } from '../lib/i18n.js';
 import { useState } from 'react';
 import { Icon } from '../lib/icons.jsx';
 import { useApp } from '../lib/ctx.js';
@@ -27,10 +28,10 @@ export function GroupView({ onBack }) {
 
   return (
     <div className="view spaces">
-      <SubHeader title="Famiglia" onBack={onBack} />
+      <SubHeader title={tr('Famiglia')} onBack={onBack} />
       {groupError === 'permission-denied' && (
         <p className="warn-box">
-          Per i gruppi va aggiornata una regola di Firebase (Firestore → Regole): copia il contenuto del file <code>firestore.rules</code> del repo e pubblicalo.
+          {tr('Per i gruppi va aggiornata una regola di Firebase (Firestore → Regole): copia il contenuto del file ')}<code>firestore.rules</code>{tr(' del repo e pubblicalo.')}
         </p>
       )}
       {groups.length > 1 && (
@@ -38,7 +39,7 @@ export function GroupView({ onBack }) {
           {groups.map((g) => (
             <button key={g.id} className="row group-pick" onClick={() => setGid(g.id)}>
               <Icon name="Users" size={18} /> <strong>{g.name}</strong>
-              <span className="section-note">{(g.members || []).length} persone</span>
+              <span className="section-note">{(g.members || []).length}{tr(' persone')}</span>
             </button>
           ))}
         </div>
@@ -53,15 +54,15 @@ function NoGroup({ groupActions, first }) {
   const [code, setCode] = useState('');
   const [msg, setMsg] = useState('');
   const [busy, setBusy] = useState(false);
-  if (!cloudEnabled) return <Empty icon="Users" title="Serve l’accesso" text="I gruppi funzionano solo con l’account (Firebase)." />;
+  if (!cloudEnabled) return <Empty icon="Users" title={tr('Serve l’accesso')} text={tr('I gruppi funzionano solo con l’account (Firebase).')} />;
 
   async function create() {
     setBusy(true);
     setMsg('');
     try {
-      await groupActions.createGroup(name.trim() || 'Famiglia');
+      await groupActions.createGroup(name.trim() || tr('Famiglia'));
     } catch (e) {
-      setMsg(e?.code === 'permission-denied' ? 'Firebase non lo permette: aggiorna prima le regole di Firestore.' : 'Non sono riuscito a creare il gruppo.');
+      setMsg(e?.code === 'permission-denied' ? tr('Firebase non lo permette: aggiorna prima le regole di Firestore.') : tr('Non sono riuscito a creare il gruppo.'));
     } finally {
       setBusy(false);
     }
@@ -72,7 +73,7 @@ function NoGroup({ groupActions, first }) {
     try {
       await groupActions.join(code);
     } catch (e) {
-      setMsg(e?.message === 'bad-code' ? 'Codice non valido: controlla le lettere o chiedine uno nuovo.' : e?.code === 'permission-denied' ? 'Firebase non lo permette: aggiorna prima le regole di Firestore.' : 'Non sono riuscito a entrare nel gruppo.');
+      setMsg(e?.message === 'bad-code' ? tr('Codice non valido: controlla le lettere o chiedine uno nuovo.') : e?.code === 'permission-denied' ? tr('Firebase non lo permette: aggiorna prima le regole di Firestore.') : tr('Non sono riuscito a entrare nel gruppo.'));
     } finally {
       setBusy(false);
     }
@@ -82,29 +83,29 @@ function NoGroup({ groupActions, first }) {
     <>
       {first && (
         <p className="sheet-intro">
-          Un gruppo è uno spazio in comune con chi vive con te: impegni, problemi, obiettivi e stanze di casa condivisi. Puoi assegnare una cosa a una persona: entra solo nei suoi anelli.
+          {tr('Un gruppo è uno spazio in comune con chi vive con te: impegni, problemi, obiettivi e stanze di casa condivisi. Puoi assegnare una cosa a una persona: entra solo nei suoi anelli.')}
         </p>
       )}
       <section className="shortcut-box">
         <h3>
-          <Icon name="Plus" size={18} /> Crea un gruppo
+          <Icon name="Plus" size={18} />{tr(' Crea un gruppo')}
         </h3>
         <div className="room-add">
-          <input className="input" value={name} onChange={(e) => setName(e.target.value)} aria-label="Nome del gruppo" />
+          <input className="input" value={name} onChange={(e) => setName(e.target.value)} aria-label={tr('Nome del gruppo')} />
           <button className="btn primary" disabled={busy} onClick={create}>
-            Crea
+            {tr('Crea')}
           </button>
         </div>
       </section>
       <section className="shortcut-box">
         <h3>
-          <Icon name="KeyRound" size={18} /> Entra con un codice
+          <Icon name="KeyRound" size={18} />{tr(' Entra con un codice')}
         </h3>
-        <p className="sheet-intro">Chi ha creato il gruppo tocca “Invita” e ti dà il codice.</p>
+        <p className="sheet-intro">{tr('Chi ha creato il gruppo tocca “Invita” e ti dà il codice.')}</p>
         <div className="room-add">
-          <input className="input code-input" value={code} onChange={(e) => setCode(e.target.value.toUpperCase())} placeholder="ES. K7QM2XPA" aria-label="Codice d’invito" autoCapitalize="characters" />
+          <input className="input code-input" value={code} onChange={(e) => setCode(e.target.value.toUpperCase())} placeholder={tr('ES. K7QM2XPA')} aria-label={tr('Codice d’invito')} autoCapitalize="characters" />
           <button className="btn primary" disabled={busy || code.trim().length < 6} onClick={join}>
-            Entra
+            {tr('Entra')}
           </button>
         </div>
       </section>
@@ -121,7 +122,7 @@ function OneGroup({ group, onBack }) {
   const [confirmLeave, setConfirmLeave] = useState(false);
   const [showDone, setShowDone] = useState(false);
   const members = Object.entries(group.memberInfo || {}).filter(([id]) => (group.members || []).includes(id));
-  const nameOf = (id) => (id === user.uid ? 'Tu' : group.memberInfo?.[id]?.name || 'Qualcuno');
+  const nameOf = (id) => (id === user.uid ? tr('Tu') : group.memberInfo?.[id]?.name || tr('Qualcuno'));
 
   const shared = allItems.filter((it) => it.group === group.id && !it.room);
   const open = sortItems(shared.filter((it) => !isDone(it)));
@@ -135,59 +136,59 @@ function OneGroup({ group, onBack }) {
     try {
       setCode(await groupActions.invite(group.id));
     } catch {
-      actions.toast('Non sono riuscito a creare il codice.');
+      actions.toast(tr('Non sono riuscito a creare il codice.'));
     }
   }
   function share() {
-    const text = `Entra nel gruppo “${group.name}” su Opifex con il codice ${code}.\nApp Android: ${APK_URL}\nSul web o iPhone: ${APP_URL}`;
-    if (navigator.share) navigator.share({ title: 'Opifex', text }).catch(() => {});
-    else navigator.clipboard?.writeText(text).then(() => actions.toast('Invito copiato.'));
+    const text = tr('Entra nel gruppo “{0}” su Opifex con il codice {1}.\nApp Android: {2}\nSul web o iPhone: {3}', group.name, code, APK_URL, APP_URL);
+    if (navigator.share) navigator.share({ title: tr('Opifex'), text }).catch(() => {});
+    else navigator.clipboard?.writeText(text).then(() => actions.toast(tr('Invito copiato.')));
   }
 
   const add = () => actions.create({ group: group.id });
 
   return (
     <div className="view spaces group-view">
-      <SubHeader title={group.name} kicker="Gruppo" onBack={onBack} onAdd={add} />
+      <SubHeader title={group.name} kicker={tr('Gruppo')} onBack={onBack} onAdd={add} />
 
       <div className="members">
         {members.map(([id, m]) => (
           <div key={id} className={`member ${id === user.uid ? 'me' : ''}`}>
             <span className="member-avatar">{initials(m.name || m.email)}</span>
-            <span className="member-name">{id === user.uid ? `${m.name || 'Tu'} (tu)` : m.name || m.email}</span>
+            <span className="member-name">{id === user.uid ? tr('{0} (tu)', m.name || tr('Tu')) : m.name || m.email}</span>
           </div>
         ))}
         <button className="member member-add" onClick={invite}>
           <span className="member-avatar">
             <Icon name="UserPlus" size={18} />
           </span>
-          <span className="member-name">Invita</span>
+          <span className="member-name">{tr('Invita')}</span>
         </button>
       </div>
 
       {code && (
         <div className="invite-box">
-          <p>Dai questo codice a chi vuoi invitare: lo inserisce in Spazi → Famiglia → “Entra con un codice”.</p>
+          <p>{tr('Dai questo codice a chi vuoi invitare: lo inserisce in Spazi → Famiglia → “Entra con un codice”.')}</p>
           <strong className="invite-code">{code}</strong>
           <button className="btn primary" onClick={share}>
-            <Icon name="Share2" size={18} /> Manda l’invito
+            <Icon name="Share2" size={18} />{tr(' Manda l’invito')}
           </button>
         </div>
       )}
 
-      <Section title="Tocca a te" list={mine} empty={null} />
-      <Section title="Per chiunque" list={anyone} empty={null} />
+      <Section title={tr('Tocca a te')} list={mine} empty={null} />
+      <Section title={tr('Per chiunque')} list={anyone} empty={null} />
       {others.map((o) => (
-        <Section key={o.id} title={`Tocca a ${nameOf(o.id)}`} list={o.list} empty={null} />
+        <Section key={o.id} title={tr('Tocca a {0}', nameOf(o.id))} list={o.list} empty={null} />
       ))}
       {!open.length && (
         <Empty
           icon="Users"
-          title="Niente in sospeso"
-          text="Aggiungi un impegno, un problema o un obiettivo in comune. Puoi anche condividere un elemento esistente dal suo editor (“Condividi”)."
+          title={tr('Niente in sospeso')}
+          text={tr('Aggiungi un impegno, un problema o un obiettivo in comune. Puoi anche condividere un elemento esistente dal suo editor (“Condividi”).')}
           action={
             <button className="btn primary" onClick={add}>
-              <Icon name="Plus" size={18} /> Nuovo in comune
+              <Icon name="Plus" size={18} />{tr(' Nuovo in comune')}
             </button>
           }
         />
@@ -196,7 +197,7 @@ function OneGroup({ group, onBack }) {
       {done.length > 0 && (
         <section>
           <button className="link-btn" onClick={() => setShowDone((v) => !v)}>
-            {showDone ? 'Nascondi' : 'Mostra'} i fatti ({done.length})
+            {showDone ? tr('Nascondi') : tr('Mostra')}{tr(' i fatti (')}{done.length})
           </button>
           {showDone && (
             <div className="list">
@@ -210,11 +211,11 @@ function OneGroup({ group, onBack }) {
 
       <section className="shortcut-box">
         <h3>
-          <Icon name="UserRound" size={18} /> Il tuo nome nel gruppo
+          <Icon name="UserRound" size={18} />{tr(' Il tuo nome nel gruppo')}
         </h3>
         {editName ? (
           <div className="room-add">
-            <input className="input" value={myName} onChange={(e) => setMyName(e.target.value)} aria-label="Il tuo nome" />
+            <input className="input" value={myName} onChange={(e) => setMyName(e.target.value)} aria-label={tr('Il tuo nome')} />
             <button
               className="btn primary"
               onClick={() => {
@@ -222,12 +223,12 @@ function OneGroup({ group, onBack }) {
                 setEditName(false);
               }}
             >
-              Salva
+              {tr('Salva')}
             </button>
           </div>
         ) : (
           <button className="btn ghost" onClick={() => setEditName(true)}>
-            {groupActions.myName} · cambia
+            {groupActions.myName}{tr(' · cambia')}
           </button>
         )}
         {confirmLeave ? (
@@ -240,15 +241,15 @@ function OneGroup({ group, onBack }) {
                 onBack();
               }}
             >
-              Sì, esci dal gruppo
+              {tr('Sì, esci dal gruppo')}
             </button>
             <button className="btn ghost" onClick={() => setConfirmLeave(false)}>
-              Annulla
+              {tr('Annulla')}
             </button>
           </div>
         ) : (
           <button className="link-btn" onClick={() => setConfirmLeave(true)}>
-            Esci dal gruppo
+            {tr('Esci dal gruppo')}
           </button>
         )}
       </section>

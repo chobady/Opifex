@@ -1,3 +1,4 @@
+import { tr } from '../lib/i18n.js';
 import { useState } from 'react';
 import { login, register, resetPassword, authErrorMessage } from '../lib/firebase.js';
 import { sfx } from '../lib/sound.js';
@@ -42,12 +43,12 @@ export function Login() {
 
   async function reset() {
     if (!email.trim()) {
-      setMsg({ kind: 'error', text: 'Scrivi prima la tua email qui sopra.' });
+      setMsg({ kind: 'error', text: tr('Scrivi prima la tua email qui sopra.') });
       return;
     }
     try {
       await resetPassword(email.trim());
-      setMsg({ kind: 'ok', text: 'Ti ho mandato una email per reimpostare la password.' });
+      setMsg({ kind: 'ok', text: tr('Ti ho mandato una email per reimpostare la password.') });
     } catch (err) {
       setMsg({ kind: 'error', text: authErrorMessage(err) });
     }
@@ -57,14 +58,14 @@ export function Login() {
     <div className="login">
       <Logo />
       <h1 className="wordmark big">OPIFEX</h1>
-      <p className="login-tag">Impegni, obiettivi e problemi. Tutto in un posto.</p>
+      <p className="login-tag">{tr('Impegni, obiettivi e problemi. Tutto in un posto.')}</p>
       <form className="login-form" onSubmit={submit}>
         <label className="field">
-          <span className="field-label">Email</span>
+          <span className="field-label">{tr('Email')}</span>
           <input className="input" type="email" value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="email" required />
         </label>
         <label className="field">
-          <span className="field-label">Password</span>
+          <span className="field-label">{tr('Password')}</span>
           <input
             className="input"
             type="password"
@@ -81,16 +82,16 @@ export function Login() {
           </p>
         )}
         <button className="btn primary wide" type="submit" disabled={busy}>
-          {busy ? 'Un attimo…' : mode === 'login' ? 'Accedi' : 'Crea account'}
+          {busy ? tr('Un attimo…') : mode === 'login' ? tr('Accedi') : tr('Crea account')}
         </button>
       </form>
       <div className="login-links">
         <button className="link-btn" onClick={() => setMode(mode === 'login' ? 'register' : 'login')}>
-          {mode === 'login' ? 'Prima volta? Crea il tuo account' : 'Hai già un account? Accedi'}
+          {mode === 'login' ? tr('Prima volta? Crea il tuo account') : tr('Hai già un account? Accedi')}
         </button>
         {mode === 'login' && (
           <button className="link-btn" onClick={reset}>
-            Password dimenticata
+            {tr('Password dimenticata')}
           </button>
         )}
       </div>

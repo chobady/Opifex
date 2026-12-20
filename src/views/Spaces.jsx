@@ -1,3 +1,4 @@
+import { tr } from '../lib/i18n.js';
 import { useState } from 'react';
 import { Icon } from '../lib/icons.jsx';
 import { useApp } from '../lib/ctx.js';
@@ -12,32 +13,32 @@ import { HouseView } from './House.jsx';
 import { GroupView } from './Group.jsx';
 
 const TILES = [
-  { id: 'nota', text: 'Pensieri ancora da ordinare' },
-  { id: 'impegno', text: 'Tutte le cose da fare' },
-  { id: 'obiettivo', text: 'Mete a cui stai lavorando' },
-  { id: 'abitudine', text: 'Cose da ripetere con costanza' },
-  { id: 'problema', text: 'Cose che non vanno, da risolvere' },
-  { id: 'oggetto', text: 'Cose che ti servono' },
+  { id: 'nota', text: tr('Pensieri ancora da ordinare') },
+  { id: 'impegno', text: tr('Tutte le cose da fare') },
+  { id: 'obiettivo', text: tr('Mete a cui stai lavorando') },
+  { id: 'abitudine', text: tr('Cose da ripetere con costanza') },
+  { id: 'problema', text: tr('Cose che non vanno, da risolvere') },
+  { id: 'oggetto', text: tr('Cose che ti servono') },
 ];
 
 const MORE = [
-  { id: 'forse', icon: 'Hourglass', label: 'Un giorno, forse', text: 'Idee e desideri senza fretta' },
-  { id: 'traguardi', icon: 'Medal', label: 'Traguardi', text: 'Le medaglie che hai sbloccato' },
-  { id: 'statistiche', icon: 'ChartNoAxesColumn', label: 'Statistiche', text: 'Cosa stai davvero facendo' },
-  { id: 'mese', icon: 'CalendarRange', label: 'Il tuo mese', text: 'Riepilogo di fine mese' },
-  { id: 'archivio', icon: 'Archive', label: 'Archivio', text: 'Tutto ciò che hai fatto, da cercare' },
-  { id: 'scadenze', icon: 'CalendarClock', label: 'Scadenze', text: 'Bollo, caldaia, bollette…' },
-  { id: 'persone', icon: 'Users', label: 'Persone', text: 'Chi aspetti, con chi hai cose in sospeso' },
-  { id: 'revisione', icon: 'ClipboardCheck', label: 'Revisione', text: 'La settimana in cinque minuti' },
+  { id: 'forse', icon: 'Hourglass', label: tr('Un giorno, forse'), text: tr('Idee e desideri senza fretta') },
+  { id: 'traguardi', icon: 'Medal', label: tr('Traguardi'), text: tr('Le medaglie che hai sbloccato') },
+  { id: 'statistiche', icon: 'ChartNoAxesColumn', label: tr('Statistiche'), text: tr('Cosa stai davvero facendo') },
+  { id: 'mese', icon: 'CalendarRange', label: tr('Il tuo mese'), text: tr('Riepilogo di fine mese') },
+  { id: 'archivio', icon: 'Archive', label: tr('Archivio'), text: tr('Tutto ciò che hai fatto, da cercare') },
+  { id: 'scadenze', icon: 'CalendarClock', label: tr('Scadenze'), text: tr('Bollo, caldaia, bollette…') },
+  { id: 'persone', icon: 'Users', label: tr('Persone'), text: tr('Chi aspetti, con chi hai cose in sospeso') },
+  { id: 'revisione', icon: 'ClipboardCheck', label: tr('Revisione'), text: tr('La settimana in cinque minuti') },
 ];
 
 const EMPTY_TEXT = {
-  nota: 'Quando un pensiero non è né un impegno né altro, finisce qui.',
-  impegno: 'Nessun impegno aperto.',
-  obiettivo: 'Scrivi il primo traguardo a cui vuoi arrivare.',
-  abitudine: 'Aggiungi una cosa che vuoi fare con regolarità.',
-  problema: 'Nessun problema aperto. Bene così.',
-  oggetto: 'La lista delle cose che ti servono è vuota.',
+  nota: tr('Quando un pensiero non è né un impegno né altro, finisce qui.'),
+  impegno: tr('Nessun impegno aperto.'),
+  obiettivo: tr('Scrivi il primo traguardo a cui vuoi arrivare.'),
+  abitudine: tr('Aggiungi una cosa che vuoi fare con regolarità.'),
+  problema: tr('Nessun problema aperto. Bene così.'),
+  oggetto: tr('La lista delle cose che ti servono è vuota.'),
 };
 
 export function Spaces() {
@@ -58,7 +59,7 @@ export function Spaces() {
   if (sub === 'persone')
     return (
       <div className="view spaces">
-        <SubHeader title="Persone" onBack={() => setSub(null)} onAdd={() => actions.edit(newItem({ type: 'persona' }))} />
+        <SubHeader title={tr('Persone')} onBack={() => setSub(null)} onAdd={() => actions.edit(newItem({ type: 'persona' }))} />
         <PeopleList />
       </div>
     );
@@ -70,7 +71,7 @@ export function Spaces() {
     const sorted = [...areas].sort((a, b) => (a.order || 0) - (b.order || 0));
     return (
       <div className="view spaces">
-        <SubHeader title="Aree" kicker="Spazi" onBack={() => setSub(null)} onAdd={() => actions.newArea()} />
+        <SubHeader title={tr('Aree')} kicker={tr('Spazi')} onBack={() => setSub(null)} onAdd={() => actions.newArea()} />
         <div className="list">
           {sorted.map((a) => {
             const st = areaStats(items, a.id, today);
@@ -80,11 +81,11 @@ export function Spaces() {
                 <button className="row-main" onClick={() => actions.openArea(a)}>
                   <span className="row-title">{a.name}</span>
                   <span className="row-meta">
-                    <span className="meta-bit">{st.open} aperti</span>
-                    <span className="meta-bit">{st.done} fatti in 7 giorni</span>
+                    <span className="meta-bit">{st.open}{tr(' aperti')}</span>
+                    <span className="meta-bit">{st.done}{tr(' fatti in 7 giorni')}</span>
                   </span>
                 </button>
-                <button className="icon-btn" aria-label={`Modifica area ${a.name}`} onClick={() => actions.editArea(a)}>
+                <button className="icon-btn" aria-label={tr('Modifica area {0}', a.name)} onClick={() => actions.editArea(a)}>
                   <Icon name="Pencil" size={18} />
                 </button>
               </div>
@@ -94,12 +95,12 @@ export function Spaces() {
         {!sorted.length && (
           <Empty
             icon="LayoutGrid"
-            title="Nessuna area"
-            text="Le aree sono le parti della tua vita: casa, lavoro, salute… Creane una e scegli la sua icona."
+            title={tr('Nessuna area')}
+            text={tr('Le aree sono le parti della tua vita: casa, lavoro, salute… Creane una e scegli la sua icona.')}
             action={
               <button className="btn primary" onClick={() => actions.newArea()}>
                 <Icon name="Plus" size={18} />
-                Nuova area
+                {tr('Nuova area')}
               </button>
             }
           />
@@ -115,19 +116,19 @@ export function Spaces() {
     const closable = sub !== 'impegno' && sub !== 'abitudine';
     return (
       <div className="view spaces">
-        <SubHeader title={TYPES[sub].plural} kicker="Spazi" onBack={() => setSub(null)} onAdd={() => actions.create({ type: sub })} />
+        <SubHeader title={TYPES[sub].plural} kicker={tr('Spazi')} onBack={() => setSub(null)} onAdd={() => actions.create({ type: sub })} />
         <div className="list">
           {open.map((it) => (
             <div key={it.id} className="with-action">
               <ItemRow item={it} star={sub === 'impegno'} />
               {sub === 'problema' && (
-                <button className="btn ghost opinion-btn" aria-label={`Chiedi un’opinione: ${it.title}`} onClick={() => actions.advise(it)}>
+                <button className="btn ghost opinion-btn" aria-label={tr('Chiedi un’opinione: {0}', it.title)} onClick={() => actions.advise(it)}>
                   <Icon name="Lightbulb" size={18} />
-                  <span>Opinione</span>
+                  <span>{tr('Opinione')}</span>
                 </button>
               )}
               {closable && (
-                <button className="icon-btn boxed" aria-label={`${sub === 'oggetto' ? 'Segna comprato' : 'Segna chiuso'}: ${it.title}`} onClick={() => actions.toggleDone(it)}>
+                <button className="icon-btn boxed" aria-label={`${sub === 'oggetto' ? tr('Segna comprato') : tr('Segna chiuso')}: ${it.title}`} onClick={() => actions.toggleDone(it)}>
                   <Icon name="Check" size={18} />
                 </button>
               )}
@@ -137,12 +138,12 @@ export function Spaces() {
         {!open.length && (
           <Empty
             icon={TYPES[sub].icon}
-            title="Niente qui"
+            title={tr('Niente qui')}
             text={EMPTY_TEXT[sub]}
             action={
               <button className="btn primary" onClick={() => actions.create({ type: sub })}>
                 <Icon name="Plus" size={18} />
-                Aggiungi
+                {tr('Aggiungi')}
               </button>
             }
           />
@@ -151,7 +152,7 @@ export function Spaces() {
           <section>
             <button className="collapse" aria-expanded={showDone} onClick={() => setShowDone((v) => !v)}>
               <Icon name={showDone ? 'ChevronDown' : 'ChevronRight'} size={16} />
-              {sub === 'oggetto' ? 'Comprati' : sub === 'problema' ? 'Risolti' : 'Chiusi'} ({done.length})
+              {sub === 'oggetto' ? tr('Comprati') : sub === 'problema' ? tr('Risolti') : tr('Chiusi')} ({done.length})
             </button>
             {showDone && (
               <div className="list">
@@ -159,7 +160,7 @@ export function Spaces() {
                   <div key={it.id} className="with-action">
                     <ItemRow item={it} />
                     {closable && (
-                      <button className="icon-btn boxed" aria-label={`Riapri: ${it.title}`} onClick={() => actions.toggleDone(it)}>
+                      <button className="icon-btn boxed" aria-label={tr('Riapri: {0}', it.title)} onClick={() => actions.toggleDone(it)}>
                         <Icon name="ArrowLeft" size={18} />
                       </button>
                     )}
@@ -177,10 +178,10 @@ export function Spaces() {
     <div className="view spaces">
       <header className="topbar">
         <div className="brand">
-          <span className="kicker">Spazi</span>
-          <h1>Tutto il resto</h1>
+          <span className="kicker">{tr('Spazi')}</span>
+          <h1>{tr('Tutto il resto')}</h1>
         </div>
-        <button className="icon-btn boxed" aria-label="Impostazioni" onClick={() => actions.openSettings()}>
+        <button className="icon-btn boxed" aria-label={tr('Impostazioni')} onClick={() => actions.openSettings()}>
           <Icon name="Settings" />
         </button>
       </header>
@@ -204,28 +205,28 @@ export function Spaces() {
             <Icon name="LayoutGrid" size={22} />
           </span>
           <span className="tile-count">{areas.length}</span>
-          <strong>Aree</strong>
-          <span className="tile-text">Le parti della tua vita, con le loro icone</span>
+          <strong>{tr('Aree')}</strong>
+          <span className="tile-text">{tr('Le parti della tua vita, con le loro icone')}</span>
         </button>
         <button className="tile tile-house" onClick={() => setSub('casa')}>
           <span className="tile-icon">
             <Icon name="House" size={22} />
           </span>
           <span className="tile-count">{items.filter((it) => it.room && !isDone(it)).length}</span>
-          <strong>Casa</strong>
-          <span className="tile-text">Le stanze da pulire e riordinare</span>
+          <strong>{tr('Casa')}</strong>
+          <span className="tile-text">{tr('Le stanze da pulire e riordinare')}</span>
         </button>
         <button className="tile tile-group" onClick={() => setSub('famiglia')}>
           <span className="tile-icon">
             <Icon name="Users" size={22} />
           </span>
           <span className="tile-count">{allItems.filter((it) => it.group && !it.room && !isDone(it)).length}</span>
-          <strong>{groups.length === 1 ? groups[0].name : 'Famiglia'}</strong>
-          <span className="tile-text">{groups.length ? 'Cose in comune, e a chi toccano' : 'Condividi impegni con chi vive con te'}</span>
+          <strong>{groups.length === 1 ? groups[0].name : tr('Famiglia')}</strong>
+          <span className="tile-text">{groups.length ? tr('Cose in comune, e a chi toccano') : tr('Condividi impegni con chi vive con te')}</span>
         </button>
       </div>
 
-      <SectionTitle>Per capire e ricordare</SectionTitle>
+      <SectionTitle>{tr('Per capire e ricordare')}</SectionTitle>
       <div className="tiles tiles-more">
         {MORE.map((m) => (
           <button key={m.id} className="tile" onClick={() => (m.id === 'revisione' ? actions.open('review') : setSub(m.id))}>

@@ -1,3 +1,4 @@
+import { tr } from '../lib/i18n.js';
 import { sfx } from '../lib/sound.js';
 import { useState } from 'react';
 import { Icon } from '../lib/icons.jsx';
@@ -9,7 +10,7 @@ export function ItemMeta({ item, showType = false, showArea = true }) {
   const { areaById, today, itemById, groups, user } = useApp();
   const area = areaById[item.area];
   const group = item.group ? (groups || []).find((g) => g.id === item.group) : null;
-  const who = (id) => (id === user?.uid ? 'tu' : group?.memberInfo?.[id]?.name || 'qualcuno');
+  const who = (id) => (id === user?.uid ? tr('tu') : group?.memberInfo?.[id]?.name || tr('qualcuno'));
   const isHabit = item.type === 'abitudine';
   const streak = isHabit ? habitStreak(item, today) : null;
   const habit = isHabit ? habitOf(item) : null;
@@ -23,9 +24,9 @@ export function ItemMeta({ item, showType = false, showArea = true }) {
       <Bars priority={item.priority} />
       {showType && <span className="meta-bit">{TYPES[item.type]?.label}</span>}
       {group && (
-        <span className="meta-bit meta-group" title={`Condiviso con ${group.name}`}>
+        <span className="meta-bit meta-group" title={tr('Condiviso con {0}', group.name)}>
           <Icon name="Users" size={13} strokeWidth={1.8} />
-          {isDone(item) && item.doneBy ? `fatto da ${who(item.doneBy)}` : item.assignee ? (item.assignee === user?.uid ? 'tocca a te' : `tocca a ${who(item.assignee)}`) : group.name}
+          {isDone(item) && item.doneBy ? tr('fatto da {0}', who(item.doneBy)) : item.assignee ? (item.assignee === user?.uid ? tr('tocca a te') : tr('tocca a {0}', who(item.assignee))) : group.name}
         </span>
       )}
       {showArea && area && (
@@ -37,17 +38,17 @@ export function ItemMeta({ item, showType = false, showArea = true }) {
       {w.kind === 'asap' && (
         <span className="meta-bit">
           <Icon name="Zap" size={13} strokeWidth={1.8} />
-          prima possibile
+          {tr('prima possibile')}
         </span>
       )}
       {w.kind === 'date' && w.date && (
         <span className={`meta-bit ${overdue ? 'meta-late' : ''}`}>
           <Icon name={w.time ? 'Clock' : 'CalendarDays'} size={13} strokeWidth={1.8} />
-          {overdue ? `scaduto ${relativeDate(w.date, today)}` : whenLabel(item, today)}
+          {overdue ? tr('scaduto {0}', relativeDate(w.date, today)) : whenLabel(item, today)}
         </span>
       )}
       {item.recur && (
-        <span className="meta-bit" title="Si ripete">
+        <span className="meta-bit" title={tr('Si ripete')}>
           <Icon name="Repeat" size={13} strokeWidth={1.8} />
         </span>
       )}
@@ -64,17 +65,17 @@ export function ItemMeta({ item, showType = false, showArea = true }) {
         </span>
       )}
       {isHabit && streak.n > 0 && (
-        <span className="meta-bit meta-streak" title="Serie attuale">
+        <span className="meta-bit meta-streak" title={tr('Serie attuale')}>
           <Icon name="Flame" size={13} strokeWidth={1.8} />
           {streak.n} {streak.unit}
         </span>
       )}
       {isHabit && habit.mode === 'times' && (
         <span className="meta-bit">
-          {weekCount(item, today)}/{habit.perWeek} questa settimana
+          {weekCount(item, today)}/{habit.perWeek}{tr(' questa settimana')}
         </span>
       )}
-      {isHabit && habit.mode === 'weekdays' && <span className="meta-bit">Lun–Ven</span>}
+      {isHabit && habit.mode === 'weekdays' && <span className="meta-bit">{tr('Lun–Ven')}</span>}
       {progress && (
         <span className="meta-bit meta-goal">
           <Icon name={progress.mode === 'measure' ? 'Gauge' : 'ListTodo'} size={13} strokeWidth={1.8} />
@@ -96,10 +97,10 @@ export function ItemMeta({ item, showType = false, showArea = true }) {
       {item.someday && (
         <span className="meta-bit">
           <Icon name="Hourglass" size={13} strokeWidth={1.8} />
-          un giorno, forse
+          {tr('un giorno, forse')}
         </span>
       )}
-      {item.status === 'waiting' && <span className="meta-bit">in attesa{item.waitingFor ? `: ${item.waitingFor}` : ''}</span>}
+      {item.status === 'waiting' && <span className="meta-bit">{tr('in attesa')}{item.waitingFor ? `: ${item.waitingFor}` : ''}</span>}
       {item.type === 'oggetto' && (item.paid ? <span className="meta-bit">pagato {money(parsePrice(item.paid) ?? 0)}</span> : item.price ? <span className="meta-bit">{item.price}</span> : null)}
     </span>
   );
@@ -136,14 +137,14 @@ export function ItemRow({ item, star = false, showType = false, showArea = true,
     if (c.done) sfx.undo();
     else sfx.tap();
     actions.save(next);
-    if (!c.done && checklist.every((x) => x.done)) actions.toast('Tutti i passi fatti: segna l\'impegno come completato.');
+    if (!c.done && checklist.every((x) => x.done)) actions.toast(tr('Tutti i passi fatti: segna l\'impegno come completato.'));
   };
   return (
     <div className={`row p-${item.priority} ${done ? 'is-done' : ''} ${pop ? 'pop' : ''} ${star ? 'has-star' : ''} ${showSteps ? 'has-steps' : ''}`}>
       {doable ? (
         <button
           className="check"
-          aria-label={`${done ? 'Riapri' : 'Completa'}: ${item.title}`}
+          aria-label={`${done ? tr('Riapri') : tr('Completa')}: ${item.title}`}
           aria-pressed={done}
           onClick={() => {
             if (!done) {
@@ -161,7 +162,7 @@ export function ItemRow({ item, star = false, showType = false, showArea = true,
         </span>
       )}
       <button className="row-main" onClick={() => actions.edit(item)}>
-        <span className="row-title">{item.title || 'Senza titolo'}</span>
+        <span className="row-title">{item.title || tr('Senza titolo')}</span>
         <ItemMeta item={item} showType={showType} showArea={showArea} />
         {progress && <Progress pct={progress.pct} />}
         {item.type === 'abitudine' && <HabitDots item={item} />}
@@ -169,7 +170,7 @@ export function ItemRow({ item, star = false, showType = false, showArea = true,
       {star && doable && item.type !== 'abitudine' && !done && (
         <button
           className={`star ${focused ? 'on' : ''}`}
-          aria-label={focused ? 'Togli dal focus di oggi' : 'Metti nel focus di oggi'}
+          aria-label={focused ? tr('Togli dal focus di oggi') : tr('Metti nel focus di oggi')}
           aria-pressed={focused}
           onClick={() => actions.toggleFocus(item)}
         >
@@ -177,7 +178,7 @@ export function ItemRow({ item, star = false, showType = false, showArea = true,
         </button>
       )}
       {item.type === 'abitudine' && (item.checklist || []).length > 0 && !done && (
-        <button className="star play" aria-label={`Avvia la routine: ${item.title}`} onClick={() => actions.focus(item)}>
+        <button className="star play" aria-label={tr('Avvia la routine: {0}', item.title)} onClick={() => actions.focus(item)}>
           <Icon name="Play" size={18} />
         </button>
       )}

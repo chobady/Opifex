@@ -1,3 +1,4 @@
+import { tr } from './i18n.js';
 // Ponte con l'app Android (Capacitor). Sul web non fa niente e non carica nulla.
 export const isNative = () => typeof window !== 'undefined' && !!window.Capacitor?.isNativePlatform?.();
 
@@ -13,7 +14,7 @@ let channelReady = false;
 
 async function ensureChannel(LN) {
   if (channelReady) return;
-  await LN.createChannel({ id: CHANNEL, name: 'Promemoria', description: 'Impegni, riepilogo e abitudini', importance: 4, vibration: true, visibility: 1 });
+  await LN.createChannel({ id: CHANNEL, name: tr('Promemoria'), description: tr('Impegni, riepilogo e abitudini'), importance: 4, vibration: true, visibility: 1 });
   channelReady = true;
 }
 
@@ -68,7 +69,7 @@ export async function testReminder() {
   const { LN } = await load();
   await ensureChannel(LN);
   await LN.schedule({
-    notifications: [toNative({ id: 1, title: 'Opifex', body: 'Le notifiche funzionano. Questo è un promemoria di prova.', at: new Date(Date.now() + 4000) })],
+    notifications: [toNative({ id: 1, title: 'Opifex', body: tr('Le notifiche funzionano. Questo è un promemoria di prova.'), at: new Date(Date.now() + 4000) })],
   });
 }
 

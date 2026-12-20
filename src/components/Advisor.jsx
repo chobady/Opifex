@@ -1,3 +1,4 @@
+import { tr } from '../lib/i18n.js';
 import { useState } from 'react';
 import { Icon } from '../lib/icons.jsx';
 import { useApp } from '../lib/ctx.js';
@@ -6,7 +7,7 @@ import { Sheet } from './ui.jsx';
 import { solveProblem, planSolution } from '../lib/ai.js';
 import { loadPhoto } from './Photos.jsx';
 
-const EFFORT = { bassa: 'Poca fatica', media: 'Fatica media', alta: 'Molta fatica' };
+const EFFORT = { bassa: tr('Poca fatica'), media: tr('Fatica media'), alta: tr('Molta fatica') };
 
 // "Chiedi un'opinione": soluzioni per un problema, poi il piano che diventa impegni.
 export function Advisor({ item, onClose }) {
@@ -31,7 +32,7 @@ export function Advisor({ item, onClose }) {
       sfx.reply();
     } catch (e) {
       sfx.error();
-      setError(e.message || 'Qualcosa è andato storto. Riprova.');
+      setError(e.message || tr('Qualcosa è andato storto. Riprova.'));
     } finally {
       setPhase('idle');
     }
@@ -44,21 +45,21 @@ export function Advisor({ item, onClose }) {
     sfx.send();
     try {
       const drafts = await planSolution({ item, solution, areas, items, extra: advice.extra || '' });
-      if (!drafts.length) throw new Error('Non sono riuscito a fare il piano. Riprova.');
+      if (!drafts.length) throw new Error(tr('Non sono riuscito a fare il piano. Riprova.'));
       actions.save({ ...item, advice: { ...advice, chosen: index } });
       sfx.reply();
       onClose();
-      actions.propose(drafts, { linkTo: item.id, banner: `Piano per: ${solution.title}. Controlla e salva.` });
+      actions.propose(drafts, { linkTo: item.id, banner: tr('Piano per: {0}. Controlla e salva.', solution.title) });
     } catch (e) {
       sfx.error();
-      setError(e.message || 'Qualcosa è andato storto. Riprova.');
+      setError(e.message || tr('Qualcosa è andato storto. Riprova.'));
       setPhase('idle');
     }
   }
 
   return (
     <Sheet
-      title="Chiedi un’opinione"
+      title={tr('Chiedi un’opinione')}
       kicker={item.title}
       onClose={onClose}
       footer={
@@ -66,11 +67,11 @@ export function Advisor({ item, onClose }) {
           <>
             <button className="btn ghost" onClick={ask}>
               <Icon name="Repeat" size={18} />
-              Cerca di nuovo
+              {tr('Cerca di nuovo')}
             </button>
             <span className="grow" />
             <button className="btn ghost" onClick={onClose}>
-              Chiudi
+              {tr('Chiudi')}
             </button>
           </>
         ) : null
@@ -79,23 +80,23 @@ export function Advisor({ item, onClose }) {
       {busy && (
         <div className="thinking" role="status">
           <span className="thinking-orb" />
-          <strong>{phase === 'solving' ? 'Sto cercando soluzioni…' : 'Sto preparando il piano…'}</strong>
-          <span>{phase === 'solving' ? 'Cerco anche sul web come si risolve e dove comprare quello che serve.' : 'Trasformo la soluzione in cose da fare.'}</span>
+          <strong>{phase === 'solving' ? tr('Sto cercando soluzioni…') : tr('Sto preparando il piano…')}</strong>
+          <span>{phase === 'solving' ? tr('Cerco anche sul web come si risolve e dove comprare quello che serve.') : tr('Trasformo la soluzione in cose da fare.')}</span>
         </div>
       )}
 
       {!busy && !advice && (
         <>
           <p className="sheet-intro">
-            Leggo il problema, cerco sul web come si risolve e ti propongo alcune strade con pro, contro e costi. Poi scegli e ne faccio un piano.
+            {tr('Leggo il problema, cerco sul web come si risolve e ti propongo alcune strade con pro, contro e costi. Poi scegli e ne faccio un piano.')}
           </p>
           <label className="field">
-            <span className="field-label">Vuoi aggiungere qualcosa? (facoltativo)</span>
-            <textarea className="input" rows={3} value={extra} onChange={(e) => setExtra(e.target.value)} placeholder="Cosa hai già provato, quanto vuoi spendere, che tempo hai…" />
+            <span className="field-label">{tr('Vuoi aggiungere qualcosa? (facoltativo)')}</span>
+            <textarea className="input" rows={3} value={extra} onChange={(e) => setExtra(e.target.value)} placeholder={tr('Cosa hai già provato, quanto vuoi spendere, che tempo hai…')} />
           </label>
           <button className="btn primary wide" onClick={ask}>
             <Icon name="Sparkles" size={18} />
-            Trova soluzioni
+            {tr('Trova soluzioni')}
           </button>
         </>
       )}
@@ -118,8 +119,8 @@ export function Advisor({ item, onClose }) {
           {advice.solutions.map((s, i) => (
             <article key={i} className={`solution ${advice.chosen === i ? 'chosen' : ''} ${i === 0 ? 'best' : ''}`}>
               <header>
-                {i === 0 && <span className="solution-flag">Consigliata</span>}
-                {advice.chosen === i && <span className="solution-flag chosen">Scelta</span>}
+                {i === 0 && <span className="solution-flag">{tr('Consigliata')}</span>}
+                {advice.chosen === i && <span className="solution-flag chosen">{tr('Scelta')}</span>}
                 <h3>{s.title}</h3>
                 <span className="solution-meta">
                   <span className="meta-bit">
@@ -158,13 +159,13 @@ export function Advisor({ item, onClose }) {
               )}
               <button className={`btn ${i === 0 ? 'primary' : 'ghost'} wide`} onClick={() => choose(i)}>
                 <Icon name="Rocket" size={18} />
-                {advice.chosen === i ? 'Rifai il piano' : 'Scegli questa e fai il piano'}
+                {advice.chosen === i ? tr('Rifai il piano') : tr('Scegli questa e fai il piano')}
               </button>
             </article>
           ))}
           {advice.sources?.length > 0 && (
             <div className="sources">
-              <span className="field-label">Fonti trovate sul web</span>
+              <span className="field-label">{tr('Fonti trovate sul web')}</span>
               {advice.sources.map((src) => (
                 <a key={src.url} href={src.url} target="_blank" rel="noreferrer noopener" className="source">
                   <Icon name="ExternalLink" size={14} />

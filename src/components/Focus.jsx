@@ -1,3 +1,4 @@
+import { tr } from '../lib/i18n.js';
 import { useEffect, useRef, useState } from 'react';
 import { Icon } from '../lib/icons.jsx';
 import { useApp } from '../lib/ctx.js';
@@ -93,13 +94,13 @@ function TimerFocus({ item, onClose }) {
     <>
       <Dial pct={Math.min(1, 1 - left / span)} pulse={over}>
         <span className="focus-time">{over ? '00:00' : mmss(left)}</span>
-        <span className="focus-sub">{over ? 'tempo scaduto' : running ? 'concentrazione' : 'in pausa'}</span>
+        <span className="focus-sub">{over ? tr('tempo scaduto') : running ? tr('concentrazione') : tr('in pausa')}</span>
       </Dial>
       <div className="focus-actions">
         {!over && (
           <button className="btn ghost" onClick={pause}>
             <Icon name={running ? 'Pause' : 'Play'} size={18} />
-            {running ? 'Pausa' : 'Riprendi'}
+            {running ? tr('Pausa') : tr('Riprendi')}
           </button>
         )}
         <button className="btn ghost" onClick={plus5}>
@@ -107,7 +108,7 @@ function TimerFocus({ item, onClose }) {
         </button>
         <button className="btn primary" onClick={finish}>
           <Icon name="Check" size={18} />
-          Fatto
+          {tr('Fatto')}
         </button>
       </div>
     </>
@@ -150,12 +151,12 @@ function RoutineRun({ item, onClose }) {
         {i > 0 && (
           <button className="btn ghost" onClick={() => setI(i - 1)}>
             <Icon name="ArrowLeft" size={18} />
-            Indietro
+            {tr('Indietro')}
           </button>
         )}
         <button className="btn primary" onClick={next}>
           <Icon name={i + 1 < steps.length ? 'SkipForward' : 'Check'} size={18} />
-          {i + 1 < steps.length ? 'Fatto, avanti' : 'Routine completata'}
+          {i + 1 < steps.length ? tr('Fatto, avanti') : tr('Routine completata')}
         </button>
       </div>
     </>
@@ -172,11 +173,11 @@ export function Focus({ item, onClose }) {
     return () => window.removeEventListener('keydown', onKey);
   }, [onClose]);
   return (
-    <div className={`focus-screen p-${item.priority}`} role="dialog" aria-modal="true" aria-label={`Concentrazione: ${item.title}`}>
+    <div className={`focus-screen p-${item.priority}`} role="dialog" aria-modal="true" aria-label={tr('Concentrazione: {0}', item.title)}>
       <div className="focus-stars" aria-hidden="true" />
       <header className="focus-head">
-        <span className="kicker">{routine ? 'Routine' : 'Concentrazione'}{item.minutes && !routine ? ` · ${durationLabel(item.minutes)}` : ''}</span>
-        <button className="icon-btn boxed" aria-label="Esci" onClick={onClose}>
+        <span className="kicker">{routine ? tr('Routine') : tr('Concentrazione')}{item.minutes && !routine ? ` · ${durationLabel(item.minutes)}` : ''}</span>
+        <button className="icon-btn boxed" aria-label={tr('Esci')} onClick={onClose}>
           <Icon name="X" />
         </button>
       </header>

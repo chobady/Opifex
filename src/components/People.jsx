@@ -1,3 +1,4 @@
+import { tr } from '../lib/i18n.js';
 import { useState } from 'react';
 import { Icon } from '../lib/icons.jsx';
 import { useApp } from '../lib/ctx.js';
@@ -38,7 +39,7 @@ export function PersonSheet({ person, onClose }) {
     const title = (d.title || '').trim();
     if (!title) {
       sfx.error();
-      actions.toast('Scrivi il nome.');
+      actions.toast(tr('Scrivi il nome.'));
       return;
     }
     actions.save({ ...d, title, type: 'persona' });
@@ -48,8 +49,8 @@ export function PersonSheet({ person, onClose }) {
 
   return (
     <Sheet
-      title={isNew ? 'Nuova persona' : d.title}
-      kicker="Persona"
+      title={isNew ? tr('Nuova persona') : d.title}
+      kicker={tr('Persona')}
       onClose={onClose}
       footer={
         <>
@@ -62,33 +63,33 @@ export function PersonSheet({ person, onClose }) {
                   onClose();
                 }}
               >
-                Elimina davvero
+                {tr('Elimina davvero')}
               </button>
             ) : (
-              <button className="icon-btn boxed" aria-label="Elimina persona" onClick={() => setConfirm(true)}>
+              <button className="icon-btn boxed" aria-label={tr('Elimina persona')} onClick={() => setConfirm(true)}>
                 <Icon name="Trash2" size={18} />
               </button>
             ))}
           <span className="grow" />
           <button className="btn primary" onClick={() => save()}>
             <Icon name="Check" size={18} />
-            Salva
+            {tr('Salva')}
           </button>
         </>
       }
     >
       <label className="field">
-        <span className="field-label">Nome</span>
-        <input className="input" value={d.title || ''} onChange={(e) => setD({ ...d, title: e.target.value })} placeholder="es. Marco Rossi" autoFocus={isNew} />
+        <span className="field-label">{tr('Nome')}</span>
+        <input className="input" value={d.title || ''} onChange={(e) => setD({ ...d, title: e.target.value })} placeholder={tr('es. Marco Rossi')} autoFocus={isNew} />
       </label>
       <div className="when-grid">
         <label className="field">
-          <span className="field-label">Telefono</span>
+          <span className="field-label">{tr('Telefono')}</span>
           <input className="input" type="tel" value={d.phone || ''} onChange={(e) => setD({ ...d, phone: e.target.value })} placeholder="+39 …" />
         </label>
         <label className="field">
-          <span className="field-label">Email</span>
-          <input className="input" type="email" value={d.email || ''} onChange={(e) => setD({ ...d, email: e.target.value })} placeholder="nome@…" />
+          <span className="field-label">{tr('Email')}</span>
+          <input className="input" type="email" value={d.email || ''} onChange={(e) => setD({ ...d, email: e.target.value })} placeholder={tr('nome@…')} />
         </label>
       </div>
       {(tel || d.email) && (
@@ -96,13 +97,13 @@ export function PersonSheet({ person, onClose }) {
           {tel && (
             <a className="btn ghost" href={`tel:${tel}`}>
               <Icon name="Phone" size={18} />
-              Chiama
+              {tr('Chiama')}
             </a>
           )}
           {tel && (
             <a className="btn ghost" href={`sms:${tel}`}>
               <Icon name="MessageCircle" size={18} />
-              Messaggio
+              {tr('Messaggio')}
             </a>
           )}
           {wa && (
@@ -114,19 +115,19 @@ export function PersonSheet({ person, onClose }) {
           {d.email && (
             <a className="btn ghost" href={`mailto:${d.email}`}>
               <Icon name="Mail" size={18} />
-              Email
+              {tr('Email')}
             </a>
           )}
         </div>
       )}
       <label className="field">
-        <span className="field-label">Note</span>
-        <textarea className="input" rows={2} value={d.notes || ''} onChange={(e) => setD({ ...d, notes: e.target.value })} placeholder="Chi è, cosa ricordare…" />
+        <span className="field-label">{tr('Note')}</span>
+        <textarea className="input" rows={2} value={d.notes || ''} onChange={(e) => setD({ ...d, notes: e.target.value })} placeholder={tr('Chi è, cosa ricordare…')} />
       </label>
 
       {!isNew && (
         <>
-          <SectionTitle right={<span className="section-note">{waiting.length}</span>}>Aspetti da {d.title?.split(' ')[0]}</SectionTitle>
+          <SectionTitle right={<span className="section-note">{waiting.length}</span>}>{tr('Aspetti da ')}{d.title?.split(' ')[0]}</SectionTitle>
           {waiting.length ? (
             <div className="list">
               {waiting.map((it) => (
@@ -134,11 +135,11 @@ export function PersonSheet({ person, onClose }) {
               ))}
             </div>
           ) : (
-            <p className="hint-line">Niente. Metti un impegno “in attesa” e scrivi il suo nome, oppure collegalo.</p>
+            <p className="hint-line">{tr('Niente. Metti un impegno “in attesa” e scrivi il suo nome, oppure collegalo.')}</p>
           )}
           {other.length > 0 && (
             <>
-              <SectionTitle>Cose con {d.title?.split(' ')[0]}</SectionTitle>
+              <SectionTitle>{tr('Cose con ')}{d.title?.split(' ')[0]}</SectionTitle>
               <div className="list">
                 {other.map((it) => (
                   <ItemRow key={it.id} item={it} showType />
@@ -151,11 +152,11 @@ export function PersonSheet({ person, onClose }) {
             onClick={() => {
               save(false);
               onClose();
-              actions.create({ links: [person.id], status: 'waiting', waitingFor: d.title }, { banner: `Collegato a ${d.title}` });
+              actions.create({ links: [person.id], status: 'waiting', waitingFor: d.title }, { banner: tr('Collegato a {0}', d.title) });
             }}
           >
             <Icon name="Plus" size={18} />
-            Aspetto qualcosa da {d.title?.split(' ')[0]}
+            {tr('Aspetto qualcosa da ')}{d.title?.split(' ')[0]}
           </button>
         </>
       )}
@@ -170,12 +171,12 @@ export function PeopleList() {
     return (
       <Empty
         icon="Users"
-        title="Nessuna persona"
-        text="Aggiungi le persone da cui aspetti qualcosa o con cui hai cose in sospeso. Puoi importarle dai contatti dell’iPhone con un Comando rapido (Impostazioni)."
+        title={tr('Nessuna persona')}
+        text={tr('Aggiungi le persone da cui aspetti qualcosa o con cui hai cose in sospeso. Puoi importarle dai contatti dell’iPhone con un Comando rapido (Impostazioni).')}
         action={
           <button className="btn primary" onClick={() => actions.edit(newItem({ type: 'persona' }))}>
             <Icon name="Plus" size={18} />
-            Aggiungi persona
+            {tr('Aggiungi persona')}
           </button>
         }
       />
@@ -191,7 +192,7 @@ export function PeopleList() {
             <span className="time-main">
               <strong>{p.title}</strong>
               <span className="behind-meta">
-                {wait ? `aspetti ${wait} ${wait === 1 ? 'cosa' : 'cose'}` : rel.length ? `${rel.length} ${rel.length === 1 ? 'cosa' : 'cose'} in sospeso` : p.phone || 'nessuna cosa in sospeso'}
+                {wait ? tr('aspetti {0} {1}', wait, wait === 1 ? tr('cosa') : tr('cose')) : rel.length ? tr('{0} {1} in sospeso', rel.length, rel.length === 1 ? tr('cosa') : tr('cose')) : p.phone || tr('nessuna cosa in sospeso')}
               </span>
             </span>
             {wait > 0 && <span className="quick-n">{wait}</span>}

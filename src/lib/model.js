@@ -1,56 +1,57 @@
+import { tr, LANG, LOCALE } from './i18n.js';
 // Modello dati e regole di Opifex (date, ricorrenze, anelli).
 
 export const TYPES = {
-  impegno: { label: 'Impegno', plural: 'Impegni', icon: 'CircleCheck' },
-  obiettivo: { label: 'Obiettivo', plural: 'Obiettivi', icon: 'Target' },
-  abitudine: { label: 'Abitudine', plural: 'Abitudini', icon: 'Repeat' },
-  problema: { label: 'Problema', plural: 'Problemi', icon: 'TriangleAlert' },
-  oggetto: { label: 'Oggetto', plural: 'Oggetti', icon: 'ShoppingBag' },
-  nota: { label: 'Nota', plural: 'Inbox', icon: 'Inbox' },
-  diario: { label: 'Diario', plural: 'Diario', icon: 'NotebookPen' },
-  persona: { label: 'Persona', plural: 'Persone', icon: 'UserRound' },
+  impegno: { label: tr('Impegno'), plural: tr('Impegni'), icon: 'CircleCheck' },
+  obiettivo: { label: tr('Obiettivo'), plural: tr('Obiettivi'), icon: 'Target' },
+  abitudine: { label: tr('Abitudine'), plural: tr('Abitudini'), icon: 'Repeat' },
+  problema: { label: tr('Problema'), plural: tr('Problemi'), icon: 'TriangleAlert' },
+  oggetto: { label: tr('Oggetto'), plural: tr('Oggetti'), icon: 'ShoppingBag' },
+  nota: { label: tr('Nota'), plural: 'Inbox', icon: 'Inbox' },
+  diario: { label: tr('Diario'), plural: tr('Diario'), icon: 'NotebookPen' },
+  persona: { label: tr('Persona'), plural: tr('Persone'), icon: 'UserRound' },
 };
 // I tipi che si possono scegliere nell'editor (il diario ha la sua vista).
 export const TYPE_IDS = ['impegno', 'obiettivo', 'abitudine', 'problema', 'oggetto', 'nota'];
 
 export const PRIORITIES = [
-  { id: 'critico', label: 'Critico', weight: 3 },
-  { id: 'importante', label: 'Importante', weight: 2 },
-  { id: 'normale', label: 'Normale', weight: 1 },
+  { id: 'critico', label: tr('Critico'), weight: 3 },
+  { id: 'importante', label: tr('Importante'), weight: 2 },
+  { id: 'normale', label: tr('Normale'), weight: 1 },
 ];
 export const PRIORITY = Object.fromEntries(PRIORITIES.map((p) => [p.id, p]));
 
 export const STATUSES = [
-  { id: 'todo', label: 'Da fare' },
-  { id: 'doing', label: 'In corso' },
-  { id: 'waiting', label: 'In attesa' },
-  { id: 'done', label: 'Fatto' },
+  { id: 'todo', label: tr('Da fare') },
+  { id: 'doing', label: tr('In corso') },
+  { id: 'waiting', label: tr('In attesa') },
+  { id: 'done', label: tr('Fatto') },
 ];
 export const STATUS = Object.fromEntries(STATUSES.map((s) => [s.id, s]));
 
 export const RECURS = [
-  { id: '', label: 'Mai' },
-  { id: 'daily', label: 'Ogni giorno' },
-  { id: 'weekdays', label: 'Lun–Ven' },
-  { id: 'weekly', label: 'Ogni settimana' },
-  { id: 'monthly', label: 'Ogni mese' },
-  { id: 'yearly', label: 'Ogni anno' },
+  { id: '', label: tr('Mai') },
+  { id: 'daily', label: tr('Ogni giorno') },
+  { id: 'weekdays', label: tr('Lun–Ven') },
+  { id: 'weekly', label: tr('Ogni settimana') },
+  { id: 'monthly', label: tr('Ogni mese') },
+  { id: 'yearly', label: tr('Ogni anno') },
 ];
 
 // Quanto prima avvisare di una scadenza (giorni).
 export const ADVANCES = [
-  { id: '0', label: 'Il giorno stesso' },
-  { id: '3', label: '3 giorni prima' },
-  { id: '7', label: '1 settimana' },
-  { id: '14', label: '2 settimane' },
-  { id: '30', label: '1 mese' },
+  { id: '0', label: tr('Il giorno stesso') },
+  { id: '3', label: tr('{0} giorni prima', 3) },
+  { id: '7', label: tr('1 settimana') },
+  { id: '14', label: tr('{0} settimane', 2) },
+  { id: '30', label: tr('1 mese') },
 ];
 
 // Durate rapide in minuti.
 export const DURATIONS = [5, 15, 30, 60, 120, 240];
 // La durata della lista piu' vicina a una stima in minuti.
 export const snapDuration = (m) => (m > 0 ? DURATIONS.reduce((best, d) => (Math.abs(d - m) < Math.abs(best - m) ? d : best), DURATIONS[0]) : null);
-export const durationLabel = (m) => (!m ? '' : m < 60 ? `${m} min` : m % 60 ? `${Math.floor(m / 60)} h ${m % 60} min` : `${m / 60} h`);
+export const durationLabel = (m) => (!m ? '' : m < 60 ? `${m} min` : m % 60 ? tr('{0} h {1} min', Math.floor(m / 60), m % 60) : `${m / 60} h`);
 
 // I tipi che "si fanno" e quindi contano negli anelli e in bacheca.
 export const DOABLE = ['impegno', 'abitudine'];
@@ -71,10 +72,17 @@ export const addDays = (s, n) => {
 export const startOfWeek = (s) => addDays(s, -((fromStr(s).getDay() + 6) % 7));
 export const diffDays = (a, b) => Math.round((fromStr(a) - fromStr(b)) / 86400000);
 
-const WD_SHORT = ['dom', 'lun', 'mar', 'mer', 'gio', 'ven', 'sab'];
-const WD_LONG = ['Domenica', 'Lunedì', 'Martedì', 'Mercoledì', 'Giovedì', 'Venerdì', 'Sabato'];
-const MONTHS = ['gennaio', 'febbraio', 'marzo', 'aprile', 'maggio', 'giugno', 'luglio', 'agosto', 'settembre', 'ottobre', 'novembre', 'dicembre'];
-const MONTHS_SHORT = ['gen', 'feb', 'mar', 'apr', 'mag', 'giu', 'lug', 'ago', 'set', 'ott', 'nov', 'dic'];
+const EN_DATES = LANG === 'en';
+const WD_SHORT = EN_DATES ? ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'] : ['dom', 'lun', 'mar', 'mer', 'gio', 'ven', 'sab'];
+const WD_LONG = EN_DATES
+  ? ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday']
+  : ['Domenica', 'Lunedì', 'Martedì', 'Mercoledì', 'Giovedì', 'Venerdì', 'Sabato'];
+const MONTHS = EN_DATES
+  ? ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December']
+  : ['gennaio', 'febbraio', 'marzo', 'aprile', 'maggio', 'giugno', 'luglio', 'agosto', 'settembre', 'ottobre', 'novembre', 'dicembre'];
+const MONTHS_SHORT = EN_DATES
+  ? ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
+  : ['gen', 'feb', 'mar', 'apr', 'mag', 'giu', 'lug', 'ago', 'set', 'ott', 'nov', 'dic'];
 
 export const weekdayShort = (s) => WD_SHORT[fromStr(s).getDay()];
 export const weekdayLong = (s) => WD_LONG[fromStr(s).getDay()];
@@ -93,10 +101,10 @@ export const monthLabel = (s) => {
 
 export function relativeDate(s, today = todayStr()) {
   const diff = diffDays(s, today);
-  if (diff === 0) return 'oggi';
-  if (diff === 1) return 'domani';
-  if (diff === -1) return 'ieri';
-  if (diff < -1) return `${-diff} giorni fa`;
+  if (diff === 0) return tr('oggi');
+  if (diff === 1) return tr('domani');
+  if (diff === -1) return tr('ieri');
+  if (diff < -1) return tr('{0} giorni fa', -diff);
   if (diff < 7) return weekdayShort(s);
   return shortDate(s);
 }
@@ -160,9 +168,9 @@ export function doneOn(it, day) {
 
 /* ---------- abitudini ---------- */
 export const HABIT_MODES = [
-  { id: 'daily', label: 'Ogni giorno' },
-  { id: 'weekdays', label: 'Lun–Ven' },
-  { id: 'times', label: 'Alcune volte a settimana' },
+  { id: 'daily', label: tr('Ogni giorno') },
+  { id: 'weekdays', label: tr('Lun–Ven') },
+  { id: 'times', label: tr('Alcune volte a settimana') },
 ];
 export const DEFAULT_HABIT = { mode: 'daily', perWeek: 3 };
 export const habitOf = (it) => ({ ...DEFAULT_HABIT, ...(it.habit || {}) });
@@ -201,7 +209,7 @@ export function habitStreak(it, today = todayStr()) {
       n += 1;
       week = addDays(week, -7);
     }
-    return { n, unit: n === 1 ? 'settimana' : 'settimane' };
+    return { n, unit: n === 1 ? tr('settimana') : tr('settimane') };
   }
   let day = log.has(today) ? today : addDays(today, -1);
   let n = 0;
@@ -214,7 +222,7 @@ export function habitStreak(it, today = todayStr()) {
     n += 1;
     day = addDays(day, -1);
   }
-  return { n, unit: n === 1 ? 'giorno' : 'giorni' };
+  return { n, unit: n === 1 ? tr('giorno') : tr('giorni') };
 }
 // Quanti dei giorni in programma negli ultimi `span` giorni sono stati fatti (0..1).
 export function habitRate(it, today = todayStr(), span = 30) {
@@ -255,7 +263,7 @@ export function goalProgress(it, byId = {}) {
   const total = steps.length + linked.length;
   if (!total) return null;
   const done = steps.filter((c) => c.done).length + linked.filter(isDone).length;
-  return { pct: done / total, mode: 'steps', label: `${done} di ${total} tappe`, done, total };
+  return { pct: done / total, mode: 'steps', label: tr('{0} di {1} tappe', done, total), done, total };
 }
 
 export function nextOccurrence(dateStr, recur) {
@@ -374,7 +382,7 @@ export function sortByTime(list) {
 
 export function whenLabel(it, today = todayStr()) {
   const w = it.when || {};
-  if (w.kind === 'asap') return 'prima possibile';
+  if (w.kind === 'asap') return tr('prima possibile');
   if (w.kind === 'date' && w.date) {
     const rel = relativeDate(w.date, today);
     return w.time ? `${rel} · ${w.time}` : rel;
@@ -400,9 +408,9 @@ export function ringStats(items, today = todayStr()) {
 
 // Anelli di Oggi per fasi della Bacheca: esterno = da fare, medio = in corso (anche in attesa), interno = fatto.
 export const STAGES = [
-  { id: 'todo', label: 'Da fare', r: 88 },
-  { id: 'doing', label: 'In corso', r: 66 },
-  { id: 'done', label: 'Fatto', r: 44 },
+  { id: 'todo', label: tr('Da fare'), r: 88 },
+  { id: 'doing', label: tr('In corso'), r: 66 },
+  { id: 'done', label: tr('Fatto'), r: 44 },
 ];
 export function stageStats(items, today = todayStr()) {
   const out = { todo: [], doing: [], done: [] };
@@ -446,7 +454,7 @@ export function parsePrice(v) {
   const m = String(v ?? '').replace(/\./g, '').replace(',', '.').match(/\d+(\.\d+)?/);
   return m ? Number(m[0]) : null;
 }
-export const money = (n) => `${(Math.round(n * 100) / 100).toLocaleString('it-IT', { minimumFractionDigits: n % 1 ? 2 : 0 })} €`;
+export const money = (n) => `${(Math.round(n * 100) / 100).toLocaleString(LOCALE, { minimumFractionDigits: n % 1 ? 2 : 0 })} €`;
 
 // Tutte le volte che qualcosa e' stato fatto: [{day, item}].
 export function doneEvents(items) {

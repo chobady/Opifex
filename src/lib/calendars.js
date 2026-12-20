@@ -1,3 +1,4 @@
+import { tr } from './i18n.js';
 // Eventi dei calendari Apple/esterni (sola lettura), letti dal server e tenuti in memoria qualche minuto.
 import { useEffect, useState } from 'react';
 import { cloudEnabled, idToken } from './firebase.js';
@@ -26,11 +27,11 @@ export function useExternalEvents(calendars, from, to) {
           body: JSON.stringify({ from, to, calendars: list.map((c) => ({ id: c.id, url: c.url })) }),
         });
         const data = await res.json().catch(() => ({}));
-        const out = res.ok ? { events: data.events || [], errors: data.errors || [] } : { events: [], errors: [{ error: data.error || 'Calendari non raggiungibili.' }] };
+        const out = res.ok ? { events: data.events || [], errors: data.errors || [] } : { events: [], errors: [{ error: data.error || tr('Calendari non raggiungibili.') }] };
         cache.set(key, { at: Date.now(), data: out });
         if (alive) setState(out);
       } catch {
-        if (alive) setState((s) => ({ ...s, errors: [{ error: 'Calendari non raggiungibili.' }] }));
+        if (alive) setState((s) => ({ ...s, errors: [{ error: tr('Calendari non raggiungibili.') }] }));
       }
     })();
     return () => {

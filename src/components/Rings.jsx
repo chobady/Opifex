@@ -1,3 +1,4 @@
+import { tr } from '../lib/i18n.js';
 import { useEffect, useState } from 'react';
 import { Icon } from '../lib/icons.jsx';
 import { PRIORITIES, STAGES } from '../lib/model.js';
@@ -61,8 +62,8 @@ export function Rings({ stats, celebrate }) {
   const stageOf = {};
   STAGES.forEach((st) => stats[st.id].forEach((it) => (stageOf[it.id] = st.id)));
   return (
-    <div className={`rings ${celebrate ? 'celebrate victory' : ''} ${golden ? 'all-done golden' : ''}`}>
-      <svg viewBox="0 0 200 200" role="img" aria-label={golden ? `Giornata completa: fatti tutti i ${total} impegni` : `Impegni di oggi: ${label}, fatti ${done} di ${total}`}>
+    <div className={`rings ${celebrate ? tr('celebrate victory') : ''} ${golden ? tr('all-done golden') : ''}`}>
+      <svg viewBox="0 0 200 200" role="img" aria-label={golden ? tr('Giornata completa: fatti tutti i {0} impegni', total) : tr('Impegni di oggi: {0}, fatti {1} di {2}', label, done, total)}>
         <defs>
           <linearGradient id="opx-gold" x1="0" y1="0" x2="1" y2="1">
             <stop offset="0" stopColor="#fff3b0" />
@@ -81,12 +82,12 @@ export function Rings({ stats, celebrate }) {
             <span className="rings-num">
               {done}/{total}
             </span>
-            <span className="rings-sub">{golden ? 'giornata completa' : 'fatti oggi'}</span>
+            <span className="rings-sub">{golden ? tr('giornata completa') : tr('fatti oggi')}</span>
           </>
         ) : (
           <>
             <Icon name="Orbit" size={22} />
-            <span className="rings-sub">libero</span>
+            <span className="rings-sub">{tr('libero')}</span>
           </>
         )}
       </div>
@@ -113,19 +114,19 @@ export function RingsLegend({ stats }) {
           </span>
           <div>
             <span className="legend-name">
-              {s.id === 'doing' ? 'In corso / attesa' : s.label}
+              {s.id === 'doing' ? tr('In corso / attesa') : s.label}
             </span>
             <span className="legend-pips">
               {stats[s.id].length ? (
                 stats[s.id].map((it) => <i key={it.id} className={`p-${it.priority || 'normale'}`} title={it.title} />)
               ) : (
-                <span className="legend-count">nessuno</span>
+                <span className="legend-count">{tr('nessuno')}</span>
               )}
             </span>
           </div>
         </div>
       ))}
-      <div className="legend-key" aria-label="Colori per importanza">
+      <div className="legend-key" aria-label={tr('Colori per importanza')}>
         {PRIORITIES.map((p) => (
           <span key={p.id} className={`p-${p.id}`}>
             <i />
@@ -142,7 +143,7 @@ export function AreaRing({ area, stats, size = 48, onClick, label = true }) {
   const c = 2 * Math.PI * r;
   const frac = stats.total ? stats.done / stats.total : 0;
   return (
-    <button className="area-ring" onClick={onClick} aria-label={`Area ${area.name}: ${stats.open} aperti`}>
+    <button className="area-ring" onClick={onClick} aria-label={tr('Area {0}: {1} aperti', area.name, stats.open)}>
       <span className="area-ring-art" style={{ width: size, height: size }}>
         <svg viewBox="0 0 48 48" aria-hidden="true">
           <circle className="ring-track" cx="24" cy="24" r={r} />

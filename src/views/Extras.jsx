@@ -1,3 +1,4 @@
+import { tr } from '../lib/i18n.js';
 import { useEffect, useMemo, useState } from 'react';
 import { Icon } from '../lib/icons.jsx';
 import { useApp } from '../lib/ctx.js';
@@ -10,10 +11,10 @@ import {
   isDone, isOverdue, parsePrice, money, diffDays, PRIORITIES, monthLabel,
 } from '../lib/model.js';
 
-export function SubHeader({ title, kicker = 'Spazi', onBack, onAdd, addLabel = 'Nuovo' }) {
+export function SubHeader({ title, kicker = tr('Spazi'), onBack, onAdd, addLabel = tr('Nuovo') }) {
   return (
     <header className="topbar">
-      <button className="icon-btn boxed" aria-label="Indietro" onClick={onBack}>
+      <button className="icon-btn boxed" aria-label={tr('Indietro')} onClick={onBack}>
         <Icon name="ChevronLeft" />
       </button>
       <div className="brand grow">
@@ -39,8 +40,8 @@ export function Someday({ onBack }) {
     .filter((g) => g.list.length);
   return (
     <div className="view spaces">
-      <SubHeader title="Un giorno, forse" onBack={onBack} onAdd={() => actions.create({ someday: true })} />
-      <p className="sheet-intro">Idee e desideri senza fretta. Non compaiono in Oggi né in Bacheca: quando sei pronto li riattivi.</p>
+      <SubHeader title={tr('Un giorno, forse')} onBack={onBack} onAdd={() => actions.create({ someday: true })} />
+      <p className="sheet-intro">{tr('Idee e desideri senza fretta. Non compaiono in Oggi né in Bacheca: quando sei pronto li riattivi.')}</p>
       {groups.map((g) => (
         <section key={g.type}>
           <SectionTitle right={<span className="section-note">{g.list.length}</span>}>{TYPES[g.type].plural}</SectionTitle>
@@ -50,11 +51,11 @@ export function Someday({ onBack }) {
                 <ItemRow item={it} />
                 <button
                   className="icon-btn boxed"
-                  aria-label={`Riattiva: ${it.title}`}
+                  aria-label={tr('Riattiva: {0}', it.title)}
                   onClick={() => {
                     sfx.reply();
                     actions.save({ ...it, someday: false });
-                    actions.toast('Riattivato.');
+                    actions.toast(tr('Riattivato.'));
                   }}
                 >
                   <Icon name="Undo2" size={18} />
@@ -67,12 +68,12 @@ export function Someday({ onBack }) {
       {!list.length && (
         <Empty
           icon="Hourglass"
-          title="Nessuna idea in attesa"
-          text="Nell’editor di qualsiasi elemento scegli “Un giorno, forse” per parcheggiarlo qui."
+          title={tr('Nessuna idea in attesa')}
+          text={tr('Nell’editor di qualsiasi elemento scegli “Un giorno, forse” per parcheggiarlo qui.')}
           action={
             <button className="btn primary" onClick={() => actions.create({ someday: true })}>
               <Icon name="Plus" size={18} />
-              Aggiungi un’idea
+              {tr('Aggiungi un’idea')}
             </button>
           }
         />
@@ -88,7 +89,7 @@ export function Achievements({ onBack }) {
   const got = BADGES.filter((b) => known[b.id]).length;
   return (
     <div className="view spaces">
-      <SubHeader title="Traguardi" onBack={onBack} />
+      <SubHeader title={tr('Traguardi')} onBack={onBack} />
       <div className="medal-summary">
         <strong>{got}</strong>
         <span>di {BADGES.length} medaglie</span>
@@ -115,9 +116,9 @@ export function Achievements({ onBack }) {
 
 /* ---------- statistiche ---------- */
 const SPANS = [
-  { id: 7, label: '7 giorni' },
-  { id: 30, label: '30 giorni' },
-  { id: 90, label: '90 giorni' },
+  { id: 7, label: tr('{0} giorni', 7) },
+  { id: 30, label: tr('{0} giorni', 30) },
+  { id: 90, label: tr('{0} giorni', 90) },
 ];
 
 export function Stats({ onBack }) {
@@ -140,13 +141,13 @@ export function Stats({ onBack }) {
     }
     const weekday = [0, 0, 0, 0, 0, 0, 0];
     events.forEach((e) => (weekday[(fromStr(e.day).getDay() + 6) % 7] += 1));
-    const names = ['lunedì', 'martedì', 'mercoledì', 'giovedì', 'venerdì', 'sabato', 'domenica'];
+    const names = [tr('lunedì'), tr('martedì'), tr('mercoledì'), tr('giovedì'), tr('venerdì'), tr('sabato'), tr('domenica')];
     const bestDay = Math.max(...weekday) > 0 ? names[weekday.indexOf(Math.max(...weekday))] : null;
     const byPrio = PRIORITIES.map((p) => ({ ...p, n: impegni.filter((e) => e.item.priority === p.id).length }));
     const areaCount = {};
     events.forEach((e) => (areaCount[e.item.area || ''] = (areaCount[e.item.area || ''] || 0) + 1));
     const byArea = Object.entries(areaCount)
-      .map(([id, n]) => ({ id, n, name: areas.find((a) => a.id === id)?.name || 'Senza area', icon: areas.find((a) => a.id === id)?.icon || 'Circle' }))
+      .map(([id, n]) => ({ id, n, name: areas.find((a) => a.id === id)?.name || tr('Senza area'), icon: areas.find((a) => a.id === id)?.icon || 'Circle' }))
       .sort((a, b) => b.n - a.n)
       .slice(0, 8);
     const habits = items.filter((it) => it.type === 'abitudine' && !it.someday).map((h) => ({ h, rate: habitRate(h, today, span), streak: habitStreak(h, today) }));
@@ -176,8 +177,8 @@ export function Stats({ onBack }) {
 
   return (
     <div className="view spaces">
-      <SubHeader title="Statistiche" onBack={onBack} />
-      <div className="chips segmented" role="group" aria-label="Periodo">
+      <SubHeader title={tr('Statistiche')} onBack={onBack} />
+      <div className="chips segmented" role="group" aria-label={tr('Periodo')}>
         {SPANS.map((s) => (
           <button
             key={s.id}
@@ -196,25 +197,25 @@ export function Stats({ onBack }) {
       <div className="stat-grid">
         <div className="stat-card">
           <span className="stat-num">{data.total}</span>
-          <span className="stat-label">cose completate</span>
+          <span className="stat-label">{tr('cose completate')}</span>
         </div>
         <div className="stat-card">
           <span className="stat-num">{data.avg.toFixed(1)}</span>
-          <span className="stat-label">al giorno</span>
+          <span className="stat-label">{tr('al giorno')}</span>
         </div>
         <div className="stat-card">
           <span className="stat-num">{data.open}</span>
-          <span className="stat-label">impegni aperti{data.late ? `, ${data.late} scaduti` : ''}</span>
+          <span className="stat-label">{tr('impegni aperti')}{data.late ? tr(', {0} scaduti', data.late) : ''}</span>
         </div>
         <div className="stat-card">
           <span className="stat-num small">{data.bestDay || '—'}</span>
-          <span className="stat-label">giorno più produttivo</span>
+          <span className="stat-label">{tr('giorno più produttivo')}</span>
         </div>
       </div>
 
       <section>
-        <SectionTitle>Completate nel tempo</SectionTitle>
-        <div className="bar-chart" role="img" aria-label={`Cose completate: ${data.total} negli ultimi ${span} giorni`}>
+        <SectionTitle>{tr('Completate nel tempo')}</SectionTitle>
+        <div className="bar-chart" role="img" aria-label={tr('Cose completate: {0} negli ultimi {1} giorni', data.total, span)}>
           {data.bars.map((b) => (
             <span key={b.key} className="bar-col" title={`${b.label}: ${b.n}`}>
               <i style={{ height: `${Math.max(b.n ? 6 : 2, (b.n / data.max) * 100)}%` }} className={b.n ? 'on' : ''} />
@@ -225,7 +226,7 @@ export function Stats({ onBack }) {
       </section>
 
       <section>
-        <SectionTitle>Per importanza</SectionTitle>
+        <SectionTitle>{tr('Per importanza')}</SectionTitle>
         <div className="hbars">
           {data.byPrio.map((p) => (
             <div key={p.id} className={`hbar p-${p.id}`}>
@@ -241,7 +242,7 @@ export function Stats({ onBack }) {
 
       {data.byArea.length > 0 && (
         <section>
-          <SectionTitle>Per area</SectionTitle>
+          <SectionTitle>{tr('Per area')}</SectionTitle>
           <div className="hbars">
             {data.byArea.map((a) => (
               <div key={a.id || 'none'} className="hbar area">
@@ -260,7 +261,7 @@ export function Stats({ onBack }) {
 
       {data.habits.length > 0 && (
         <section>
-          <SectionTitle>Abitudini</SectionTitle>
+          <SectionTitle>{tr('Abitudini')}</SectionTitle>
           <div className="hbars">
             {data.habits.map(({ h, rate, streak }) => (
               <div key={h.id} className="hbar habit">
@@ -282,7 +283,7 @@ export function Stats({ onBack }) {
 
       {data.goals.length > 0 && (
         <section>
-          <SectionTitle>Obiettivi in corso</SectionTitle>
+          <SectionTitle>{tr('Obiettivi in corso')}</SectionTitle>
           <div className="hbars">
             {data.goals.map(({ g, p }) => (
               <div key={g.id} className="hbar goal">
@@ -298,19 +299,19 @@ export function Stats({ onBack }) {
       )}
 
       <section>
-        <SectionTitle>Altro</SectionTitle>
+        <SectionTitle>{tr('Altro')}</SectionTitle>
         <ul className="facts">
           {data.oldest && data.oldest.days > 0 && (
             <li>
-              L’impegno aperto da più tempo è “{data.oldest.title}”: {data.oldest.days} {data.oldest.days === 1 ? 'giorno' : 'giorni'}.
+              {tr('L’impegno aperto da più tempo è “')}{data.oldest.title}”: {data.oldest.days} {data.oldest.days === 1 ? tr('giorno') : tr('giorni')}.
             </li>
           )}
           {data.bought > 0 && (
             <li>
-              Hai comprato {data.bought} {data.bought === 1 ? 'cosa' : 'cose'} dalla lista{data.spent > 0 ? `, per ${money(data.spent)}` : ''}.
+              {tr('Hai comprato ')}{data.bought} {data.bought === 1 ? tr('cosa') : tr('cose')}{tr(' dalla lista')}{data.spent > 0 ? tr(', per {0}', money(data.spent)) : ''}.
             </li>
           )}
-          {!data.oldest && !data.bought && <li>Più usi Opifex, più cose compaiono qui.</li>}
+          {!data.oldest && !data.bought && <li>{tr('Più usi Opifex, più cose compaiono qui.')}</li>}
         </ul>
       </section>
     </div>
@@ -333,17 +334,17 @@ export function ArchiveView({ onBack }) {
   let month = '';
   return (
     <div className="view spaces">
-      <SubHeader title="Archivio" onBack={onBack} />
-      <input className="input" type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Cerca tra le cose fatte… (es. caldaia)" aria-label="Cerca nell'archivio" />
+      <SubHeader title={tr('Archivio')} onBack={onBack} />
+      <input className="input" type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder={tr('Cerca tra le cose fatte… (es. caldaia)')} aria-label={tr('Cerca nell\'archivio')} />
       <label className="toggle-line">
         <input type="checkbox" checked={habits} onChange={(e) => setHabits(e.target.checked)} />
-        Mostra anche le abitudini
+        {tr('Mostra anche le abitudini')}
       </label>
       {last && (
         <div className="advice-summary">
           <Icon name="History" size={20} />
           <p>
-            L’ultima volta: <strong>{last.item.title}</strong>, {longDate(last.day).toLowerCase()} ({diffDays(today, last.day) === 0 ? 'oggi' : `${diffDays(today, last.day)} giorni fa`}).
+            {tr('L’ultima volta: ')}<strong>{last.item.title}</strong>, {longDate(last.day).toLowerCase()} ({diffDays(today, last.day) === 0 ? tr('oggi') : tr('{0} giorni fa', diffDays(today, last.day))}).
           </p>
         </div>
       )}
@@ -370,7 +371,7 @@ export function ArchiveView({ onBack }) {
           );
         })}
       </div>
-      {!events.length && <Empty icon="Archive" title={q ? 'Niente trovato' : 'Archivio vuoto'} text={q ? 'Prova con un’altra parola.' : 'Qui finisce tutto quello che completi.'} />}
+      {!events.length && <Empty icon="Archive" title={q ? tr('Niente trovato') : tr('Archivio vuoto')} text={q ? tr('Prova con un’altra parola.') : tr('Qui finisce tutto quello che completi.')} />}
     </div>
   );
 }
@@ -422,37 +423,37 @@ export function MonthView({ onBack }) {
   const name = monthLabel(`${month}-01`);
   return (
     <div className="view spaces">
-      <SubHeader title="Il tuo mese" onBack={onBack} />
+      <SubHeader title={tr('Il tuo mese')} onBack={onBack} />
       <div className="month-nav">
-        <button className="icon-btn boxed" aria-label="Mese prima" onClick={() => shift(-1)}>
+        <button className="icon-btn boxed" aria-label={tr('Mese prima')} onClick={() => shift(-1)}>
           <Icon name="ChevronLeft" />
         </button>
         <strong>{name}</strong>
-        <button className="icon-btn boxed" aria-label="Mese dopo" disabled={month >= today.slice(0, 7)} onClick={() => shift(1)}>
+        <button className="icon-btn boxed" aria-label={tr('Mese dopo')} disabled={month >= today.slice(0, 7)} onClick={() => shift(1)}>
           <Icon name="ChevronRight" />
         </button>
       </div>
       <div className="stat-grid">
         <div className="stat-card">
           <span className="stat-num">{r.tasks}</span>
-          <span className="stat-label">cose completate{r.critical ? `, ${r.critical} critiche` : ''}</span>
+          <span className="stat-label">{tr('cose completate')}{r.critical ? tr(', {0} critiche', r.critical) : ''}</span>
         </div>
         <div className="stat-card">
           <span className="stat-num">{r.perfect}</span>
-          <span className="stat-label">giorni con gli anelli chiusi</span>
+          <span className="stat-label">{tr('giorni con gli anelli chiusi')}</span>
         </div>
         <div className="stat-card">
           <span className="stat-num">{r.checks}</span>
-          <span className="stat-label">volte le tue abitudini</span>
+          <span className="stat-label">{tr('volte le tue abitudini')}</span>
         </div>
         <div className="stat-card">
           <span className="stat-num">{r.activeDays}</span>
-          <span className="stat-label">giorni attivi</span>
+          <span className="stat-label">{tr('giorni attivi')}</span>
         </div>
       </div>
       {r.medals.length > 0 && (
         <section>
-          <SectionTitle>Medaglie del mese</SectionTitle>
+          <SectionTitle>{tr('Medaglie del mese')}</SectionTitle>
           <div className="medals">
             {r.medals.map((b) => (
               <div key={b.id} className={`medal t${b.tier} on`}>
@@ -466,22 +467,22 @@ export function MonthView({ onBack }) {
         </section>
       )}
       <section>
-        <SectionTitle>In breve</SectionTitle>
+        <SectionTitle>{tr('In breve')}</SectionTitle>
         <ul className="facts">
-          {r.goals.length > 0 && <li>Obiettivi raggiunti: {r.goals.map((g) => g.title).join(', ')}.</li>}
+          {r.goals.length > 0 && <li>{tr('Obiettivi raggiunti: ')}{r.goals.map((g) => g.title).join(', ')}.</li>}
           {r.best && (
             <li>
-              Il giorno più pieno è stato {longDate(r.best[0]).toLowerCase()}, con {r.best[1]} cose fatte.
+              {tr('Il giorno più pieno è stato ')}{longDate(r.best[0]).toLowerCase()}{tr(', con ')}{r.best[1]}{tr(' cose fatte.')}
             </li>
           )}
           {r.topArea?.area && (
             <li>
-              L’area più curata: {r.topArea.area.name} ({r.topArea.n}).
+              {tr('L’area più curata: ')}{r.topArea.area.name} ({r.topArea.n}).
             </li>
           )}
-          {r.topHabits.length > 0 && <li>Abitudini più costanti: {r.topHabits.map((h) => `${h.it.title} (${h.n})`).join(', ')}.</li>}
-          {r.spent > 0 && <li>Spesi per le cose della lista: {money(r.spent)}.</li>}
-          {!r.tasks && !r.checks && <li>Niente registrato in {name}.</li>}
+          {r.topHabits.length > 0 && <li>{tr('Abitudini più costanti: ')}{r.topHabits.map((h) => `${h.it.title} (${h.n})`).join(', ')}.</li>}
+          {r.spent > 0 && <li>{tr('Spesi per le cose della lista: ')}{money(r.spent)}.</li>}
+          {!r.tasks && !r.checks && <li>{tr('Niente registrato in ')}{name}.</li>}
         </ul>
       </section>
     </div>
@@ -490,14 +491,14 @@ export function MonthView({ onBack }) {
 
 /* ---------- scadenze ricorrenti ---------- */
 const TEMPLATES = [
-  { title: 'Bollo auto', icon: 'Car', recur: 'yearly', advanceDays: 14 },
-  { title: 'Revisione auto', icon: 'Car', recur: 'yearly', advanceDays: 30 },
-  { title: 'Assicurazione auto', icon: 'ShieldCheck', recur: 'yearly', advanceDays: 30 },
-  { title: 'Manutenzione caldaia', icon: 'Flame', recur: 'yearly', advanceDays: 30 },
-  { title: 'Cambio filtri condizionatore', icon: 'Thermometer', recur: 'yearly', advanceDays: 14 },
-  { title: 'Rinnovo abbonamento', icon: 'Repeat', recur: 'yearly', advanceDays: 7 },
-  { title: 'Bolletta', icon: 'Zap', recur: 'monthly', advanceDays: 3 },
-  { title: 'Affitto', icon: 'House', recur: 'monthly', advanceDays: 3 },
+  { title: tr('Bollo auto'), icon: 'Car', recur: 'yearly', advanceDays: 14 },
+  { title: tr('Revisione auto'), icon: 'Car', recur: 'yearly', advanceDays: 30 },
+  { title: tr('Assicurazione auto'), icon: 'ShieldCheck', recur: 'yearly', advanceDays: 30 },
+  { title: tr('Manutenzione caldaia'), icon: 'Flame', recur: 'yearly', advanceDays: 30 },
+  { title: tr('Cambio filtri condizionatore'), icon: 'Thermometer', recur: 'yearly', advanceDays: 14 },
+  { title: tr('Rinnovo abbonamento'), icon: 'Repeat', recur: 'yearly', advanceDays: 7 },
+  { title: tr('Bolletta'), icon: 'Zap', recur: 'monthly', advanceDays: 3 },
+  { title: tr('Affitto'), icon: 'House', recur: 'monthly', advanceDays: 3 },
 ];
 
 export function DeadlinesView({ onBack }) {
@@ -508,31 +509,31 @@ export function DeadlinesView({ onBack }) {
   const add = (t) =>
     actions.create(
       { title: t.title, recur: t.recur, advanceDays: t.advanceDays, priority: 'importante', when: { kind: 'date', date: addDays(today, 30) } },
-      { banner: 'Metti la data della prossima scadenza: poi te la ricordo in anticipo, ogni volta.' },
+      { banner: tr('Metti la data della prossima scadenza: poi te la ricordo in anticipo, ogni volta.') },
     );
   return (
     <div className="view spaces">
-      <SubHeader title="Scadenze" onBack={onBack} onAdd={() => add({ title: '', recur: 'yearly', advanceDays: 14 })} addLabel="Nuova" />
-      <p className="sheet-intro">Cose che tornano ogni mese o ogni anno. Te le ricordo in anticipo (compaiono in Oggi sotto “In arrivo”), e quando le segni fatte passano da sole alla volta dopo.</p>
+      <SubHeader title={tr('Scadenze')} onBack={onBack} onAdd={() => add({ title: '', recur: 'yearly', advanceDays: 14 })} addLabel={tr('Nuova')} />
+      <p className="sheet-intro">{tr('Cose che tornano ogni mese o ogni anno. Te le ricordo in anticipo (compaiono in Oggi sotto “In arrivo”), e quando le segni fatte passano da sole alla volta dopo.')}</p>
       <div className="list">
         {list.map((it) => (
           <div key={it.id} className="deadline-line">
             <span className={`deadline-when ${diffDays(it.when.date, today) <= (it.advanceDays || 0) ? 'near' : ''}`}>
               <strong>{shortDate(it.when.date)}</strong>
-              <em>{diffDays(it.when.date, today) < 0 ? 'scaduta' : diffDays(it.when.date, today) === 0 ? 'oggi' : `tra ${diffDays(it.when.date, today)} gg`}</em>
+              <em>{diffDays(it.when.date, today) < 0 ? tr('scaduta') : diffDays(it.when.date, today) === 0 ? tr('oggi') : tr('tra {0} gg', diffDays(it.when.date, today))}</em>
             </span>
             <ItemRow item={it} />
           </div>
         ))}
       </div>
-      {!list.length && <p className="hint-line">Nessuna scadenza ancora. Parti da uno di questi:</p>}
-      <SectionTitle>Aggiungi al volo</SectionTitle>
+      {!list.length && <p className="hint-line">{tr('Nessuna scadenza ancora. Parti da uno di questi:')}</p>}
+      <SectionTitle>{tr('Aggiungi al volo')}</SectionTitle>
       <div className="template-grid">
         {TEMPLATES.map((t) => (
           <button key={t.title} className="template" onClick={() => add(t)}>
             <Icon name={t.icon} size={18} />
             <span>{t.title}</span>
-            <em>{t.recur === 'yearly' ? 'ogni anno' : 'ogni mese'}</em>
+            <em>{t.recur === 'yearly' ? tr('ogni anno') : tr('ogni mese')}</em>
           </button>
         ))}
       </div>

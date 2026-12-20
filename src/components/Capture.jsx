@@ -1,3 +1,4 @@
+import { tr } from '../lib/i18n.js';
 import { useEffect, useRef, useState } from 'react';
 import { Icon } from '../lib/icons.jsx';
 import { useApp } from '../lib/ctx.js';
@@ -34,7 +35,7 @@ export function Capture() {
     sfx.send();
     try {
       const drafts = await captureThought({ ...payload, areas });
-      if (!drafts.length) throw new Error('Non ho trovato niente da salvare in questo pensiero.');
+      if (!drafts.length) throw new Error(tr('Non ho trovato niente da salvare in questo pensiero.'));
       sfx.reply();
       actions.propose(drafts);
       setText('');
@@ -71,7 +72,7 @@ export function Capture() {
     e.target.value = '';
     if (!file) return;
     if (!cloudEnabled) {
-      actions.toast('Le foto funzionano con l’assistente: serve collegare Firebase e Gemini.');
+      actions.toast(tr('Le foto funzionano con l’assistente: serve collegare Firebase e Gemini.'));
       return;
     }
     try {
@@ -85,11 +86,11 @@ export function Capture() {
 
   async function startRecording() {
     if (!cloudEnabled) {
-      actions.toast('La dettatura funziona con l’assistente: serve collegare Firebase e Gemini.');
+      actions.toast(tr('La dettatura funziona con l’assistente: serve collegare Firebase e Gemini.'));
       return;
     }
     if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === 'undefined') {
-      actions.toast('Registrazione non disponibile qui: usa il microfono della tastiera.');
+      actions.toast(tr('Registrazione non disponibile qui: usa il microfono della tastiera.'));
       return;
     }
     try {
@@ -124,7 +125,7 @@ export function Capture() {
       }, 1000);
     } catch {
       sfx.error();
-      actions.toast('Non ho il permesso di usare il microfono.');
+      actions.toast(tr('Non ho il permesso di usare il microfono.'));
     }
   }
 
@@ -141,16 +142,16 @@ export function Capture() {
       {recording ? (
         <div className="capture-rec" role="status">
           <span className="rec-dot" />
-          <span>Ti ascolto… {seconds}s</span>
+          <span>{tr('Ti ascolto… ')}{seconds}s</span>
         </div>
       ) : (
         <label className="capture-input">
-          <span className="sr-only">Pensiero veloce</span>
+          <span className="sr-only">{tr('Pensiero veloce')}</span>
           <input
             type="text"
             value={text}
             onChange={(e) => setText(e.target.value)}
-            placeholder={busy ? 'Sto ordinando il pensiero…' : 'Scrivi o detta un pensiero…'}
+            placeholder={busy ? tr('Sto ordinando il pensiero…') : tr('Scrivi o detta un pensiero…')}
             disabled={busy}
             enterKeyHint="send"
             autoComplete="off"
@@ -158,23 +159,23 @@ export function Capture() {
         </label>
       )}
       {busy ? (
-        <span className="capture-spin" aria-label="L'assistente sta pensando">
+        <span className="capture-spin" aria-label={tr('L\'assistente sta pensando')}>
           <Icon name="LoaderCircle" size={22} />
         </span>
       ) : recording ? (
-        <button type="button" className="capture-btn stop" aria-label="Ferma e invia" onClick={stopRecording}>
+        <button type="button" className="capture-btn stop" aria-label={tr('Ferma e invia')} onClick={stopRecording}>
           <Icon name="Square" size={18} />
         </button>
       ) : text.trim() ? (
-        <button type="submit" className="capture-btn send" aria-label="Invia">
+        <button type="submit" className="capture-btn send" aria-label={tr('Invia')}>
           <Icon name="Send" size={20} />
         </button>
       ) : (
         <>
-          <button type="button" className="capture-btn" aria-label="Detta" onClick={startRecording}>
+          <button type="button" className="capture-btn" aria-label={tr('Detta')} onClick={startRecording}>
             <Icon name="Mic" size={22} />
           </button>
-          <button type="button" className="capture-btn" aria-label="Fotografa" onClick={() => fileRef.current?.click()}>
+          <button type="button" className="capture-btn" aria-label={tr('Fotografa')} onClick={() => fileRef.current?.click()}>
             <Icon name="Camera" size={22} />
           </button>
         </>

@@ -1,5 +1,6 @@
 // Promemoria da programmare sul telefono (app Android): calcolati dagli impegni,
 // poi native.js li consegna alle notifiche locali di Android.
+import { tr, LOCALE } from './i18n.js';
 import { isDone, todayStr, addDays, diffDays, upcoming, habitScheduled, doneOn } from './model.js';
 
 const DAYS_AHEAD = 14;
@@ -28,12 +29,12 @@ const openTask = (it) => it.type === 'impegno' && !isDone(it) && !it.someday;
 const byPrio = (a, b) => (prioRank[a.priority] ?? 2) - (prioRank[b.priority] ?? 2);
 
 function weekdayShort(day) {
-  return new Date(`${day}T12:00:00`).toLocaleDateString('it-IT', { weekday: 'long' });
+  return new Date(`${day}T12:00:00`).toLocaleDateString(LOCALE, { weekday: 'long' });
 }
 
 function list(titles, max = 3) {
   const shown = titles.slice(0, max).join(', ');
-  return titles.length > max ? `${shown} e altri ${titles.length - max}` : shown;
+  return titles.length > max ? tr('{0} e altri {1}', shown, titles.length - max) : shown;
 }
 
 export function reminderSettings(settings = {}) {
@@ -67,8 +68,8 @@ export function buildReminders(items, settings, now = new Date()) {
       out.push({
         id: hashId(`t:${it.id}:${day}:${it.when.time}`),
         at: when,
-        title: it.title || 'Impegno',
-        body: `${mins >= 60 ? `Tra ${Math.round(mins / 6) / 10} h` : `Tra ${mins} min`}, alle ${it.when.time}${it.priority === 'critico' ? ' · critico' : ''}`,
+        title: it.title || tr('Impegno'),
+        body: tr('{0}, alle {1}{2}', mins >= 60 ? tr('Tra {0} h', Math.round(mins / 6) / 10) : tr('Tra {0} min', mins), it.when.time, it.priority === 'critico' ? tr(' · critico') : ''),
         extra: { itemId: it.id },
       });
     }
@@ -81,12 +82,12 @@ export function buildReminders(items, settings, now = new Date()) {
         const soon = upcoming(items, day);
         const parts = [];
         if (dated.length) parts.push(list(dated.map((it) => (it.when.time ? `${it.when.time} ${it.title}` : it.title))));
-        if (late) parts.push(`${late} rimast${late === 1 ? 'o' : 'i'} indietro`);
-        if (asap.length) parts.push(`${asap.length} prima possibile`);
+        if (late) parts.push(tr('{0} rimast{1} indietro', late, late === 1 ? 'o' : 'i'));
+        if (asap.length) parts.push(tr('{0} prima possibile', asap.length));
         if (soon.length) {
           const f = soon[0];
           const n = diffDays(f.when.date, day);
-          parts.push(`In arrivo: ${f.title} (${n === 1 ? 'domani' : weekdayShort(f.when.date)})`);
+          parts.push(tr('In arrivo: {0} ({1})', f.title, n === 1 ? tr('domani') : weekdayShort(f.when.date)));
         }
         if (dated.length || late || soon.length) {
           const crit = dated.filter((it) => it.priority === 'critico').length;
@@ -94,8 +95,8 @@ export function buildReminders(items, settings, now = new Date()) {
             id: hashId(`d:${day}`),
             at: when,
             title: dated.length
-              ? `Oggi: ${dated.length} ${dated.length === 1 ? 'impegno' : 'impegni'}${crit ? ` (${crit} ${crit === 1 ? 'critico' : 'critici'})` : ''}`
-              : 'Opifex',
+              ? tr('Oggi: {0} {1}{2}', dated.length, dated.length === 1 ? tr('impegno') : tr('impegni'), crit ? ` (${crit} ${crit === 1 ? tr('critico') : tr('critici')})` : '')
+              : tr('Opifex'),
             body: parts.join(' · '),
             extra: { view: 'oggi' },
           });
@@ -112,7 +113,7 @@ export function buildReminders(items, settings, now = new Date()) {
           out.push({
             id: hashId(`h:${day}`),
             at: when,
-            title: `${left.length === 1 ? 'Un’abitudine' : `${left.length} abitudini`} ancora da fare`,
+            title: tr('{0} ancora da fare', left.length === 1 ? tr('Un’abitudine') : tr('{0} abitudini', left.length)),
             body: list(left.map((h) => h.title), 4),
             extra: { view: 'oggi' },
           });

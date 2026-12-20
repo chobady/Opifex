@@ -1,3 +1,4 @@
+import { tr } from '../lib/i18n.js';
 import { useMemo, useState } from 'react';
 import { Icon } from '../lib/icons.jsx';
 import { useApp } from '../lib/ctx.js';
@@ -8,8 +9,8 @@ import { useExternalEvents } from '../lib/calendars.js';
 import { addDays, startOfWeek, fromStr, shortDate, weekdayShort, longDate, occursOn, doneOn, isDone, isOverdue, sortByTime, sortItems, monthLabel } from '../lib/model.js';
 
 const MODES = [
-  { id: 'week', label: 'Settimana' },
-  { id: 'agenda', label: 'Agenda' },
+  { id: 'week', label: tr('Settimana') },
+  { id: 'agenda', label: tr('Agenda') },
 ];
 
 export function Calendar() {
@@ -38,27 +39,27 @@ export function Calendar() {
     <div className="view calendar">
       <header className="topbar">
         <div className="brand">
-          <span className="kicker">Calendario</span>
-          <h1>{mode === 'week' ? `${shortDate(days[0])} – ${shortDate(days[6])}` : 'Agenda'}</h1>
+          <span className="kicker">{tr('Calendario')}</span>
+          <h1>{mode === 'week' ? `${shortDate(days[0])} – ${shortDate(days[6])}` : tr('Agenda')}</h1>
         </div>
-        <Chips options={MODES} value={mode} onChange={setMode} className="segmented" label="Vista" />
+        <Chips options={MODES} value={mode} onChange={setMode} className="segmented" label={tr('Vista')} />
       </header>
 
       {mode === 'week' ? (
         <>
           <div className="week-nav">
-            <button className="icon-btn boxed" aria-label="Settimana precedente" onClick={() => move(-1)}>
+            <button className="icon-btn boxed" aria-label={tr('Settimana precedente')} onClick={() => move(-1)}>
               <Icon name="ChevronLeft" />
             </button>
             <button className="btn ghost" onClick={() => setWeekStart(startOfWeek(today))} disabled={weekStart === startOfWeek(today)}>
-              Questa settimana
+              {tr('Questa settimana')}
             </button>
             <span className="grow week-month">{monthLabel(days[3])}</span>
-            <button className="icon-btn boxed" aria-label="Settimana successiva" onClick={() => move(1)}>
+            <button className="icon-btn boxed" aria-label={tr('Settimana successiva')} onClick={() => move(1)}>
               <Icon name="ChevronRight" />
             </button>
           </div>
-          {ext.errors.length > 0 && <p className="field-hint">Calendari: {ext.errors.map((e) => e.error).join(' ')}</p>}
+          {ext.errors.length > 0 && <p className="field-hint">{tr('Calendari: ')}{ext.errors.map((e) => e.error).join(' ')}</p>}
           <div className="week" key={weekStart}>
             {days.map((day) => {
               const list = forDay(day);
@@ -68,7 +69,7 @@ export function Calendar() {
                     <span className="day-wd">{weekdayShort(day)}</span>
                     <span className="day-num">{fromStr(day).getDate()}</span>
                     <span className="grow" />
-                    <button className="icon-btn small" aria-label={`Aggiungi ${longDate(day)}`} onClick={() => actions.create({ when: { kind: 'date', date: day } })}>
+                    <button className="icon-btn small" aria-label={tr('Aggiungi {0}', longDate(day))} onClick={() => actions.create({ when: { kind: 'date', date: day } })}>
                       <Icon name="Plus" size={18} />
                     </button>
                   </header>
@@ -103,9 +104,9 @@ export function Calendar() {
 
 function ExtEvent({ e }) {
   return (
-    <div className="mini ext" style={{ '--cc': e.calendar.color }} title={`${e.calendar.name || 'Calendario'}${e.where ? ' · ' + e.where : ''}`}>
+    <div className="mini ext" style={{ '--cc': e.calendar.color }} title={`${e.calendar.name || tr('Calendario')}${e.where ? ' · ' + e.where : ''}`}>
       <span className="mini-dot" />
-      {e.time ? <span className="mini-time">{e.time}</span> : <span className="mini-time">tutto il giorno</span>}
+      {e.time ? <span className="mini-time">{e.time}</span> : <span className="mini-time">{tr('tutto il giorno')}</span>}
       <span className="mini-title">{e.title}</span>
     </div>
   );
@@ -133,7 +134,7 @@ function Agenda({ dated, ext = [] }) {
     <div className="agenda">
       {late.length > 0 && (
         <section>
-          <SectionTitle>Scaduti</SectionTitle>
+          <SectionTitle>{tr('Scaduti')}</SectionTitle>
           <div className="list">
             {late.map((it) => (
               <ItemRow key={it.id} item={it} showType={it.type !== 'impegno'} />
@@ -143,7 +144,7 @@ function Agenda({ dated, ext = [] }) {
       )}
       {upcoming.map(({ day, list, evs }) => (
         <section key={day}>
-          <SectionTitle right={<span className="section-note">{day === today ? 'oggi' : day === addDays(today, 1) ? 'domani' : ''}</span>}>{longDate(day)}</SectionTitle>
+          <SectionTitle right={<span className="section-note">{day === today ? tr('oggi') : day === addDays(today, 1) ? tr('domani') : ''}</span>}>{longDate(day)}</SectionTitle>
           <div className="list">
             {evs.map((e, k) => (
               <ExtEvent key={`e${k}`} e={e} />
@@ -156,7 +157,7 @@ function Agenda({ dated, ext = [] }) {
       ))}
       {asap.length > 0 && (
         <section>
-          <SectionTitle>Prima possibile</SectionTitle>
+          <SectionTitle>{tr('Prima possibile')}</SectionTitle>
           <div className="list">
             {asap.map((it) => (
               <ItemRow key={it.id} item={it} showType={it.type !== 'impegno'} />
@@ -166,7 +167,7 @@ function Agenda({ dated, ext = [] }) {
       )}
       {undated.length > 0 && (
         <section>
-          <SectionTitle>Senza data</SectionTitle>
+          <SectionTitle>{tr('Senza data')}</SectionTitle>
           <div className="list">
             {undated.map((it) => (
               <ItemRow key={it.id} item={it} />
@@ -177,12 +178,12 @@ function Agenda({ dated, ext = [] }) {
       {empty && (
         <Empty
           icon="CalendarDays"
-          title="Agenda vuota"
-          text="Non c'è niente in programma."
+          title={tr('Agenda vuota')}
+          text={tr('Non c\'è niente in programma.')}
           action={
             <button className="btn primary" onClick={() => actions.create({ when: { kind: 'date', date: today } })}>
               <Icon name="Plus" size={18} />
-              Nuovo impegno
+              {tr('Nuovo impegno')}
             </button>
           }
         />

@@ -1,3 +1,4 @@
+import { tr } from '../lib/i18n.js';
 import { useState } from 'react';
 import { Icon } from '../lib/icons.jsx';
 import { useApp } from '../lib/ctx.js';
@@ -7,9 +8,9 @@ import { sortItems, addDays } from '../lib/model.js';
 
 // Tre colonne: "In attesa" vive dentro "In corso", nella sua metà bassa.
 const COLS = [
-  { id: 'todo', label: 'Da fare' },
-  { id: 'doing', label: 'In corso' },
-  { id: 'done', label: 'Fatto' },
+  { id: 'todo', label: tr('Da fare') },
+  { id: 'doing', label: tr('In corso') },
+  { id: 'done', label: tr('Fatto') },
 ];
 // "Da fare" in ordine cronologico: scaduti e di oggi in alto, poi i prossimi giorni;
 // "prima possibile" conta come oggi, quelli senza data vanno in fondo. A parità di giorno: ora, poi importanza.
@@ -81,20 +82,20 @@ export function Board() {
           <ItemMeta item={it} />
         </button>
         <div className="card-moves">
-          <button className="icon-btn small" aria-label={prev ? `Sposta in ${prev.label}` : 'Già nella prima colonna'} disabled={!prev} onClick={() => actions.setStatus(it, prev.id)}>
+          <button className="icon-btn small" aria-label={prev ? tr('Sposta in {0}', prev.label) : tr('Già nella prima colonna')} disabled={!prev} onClick={() => actions.setStatus(it, prev.id)}>
             <Icon name="ArrowLeft" size={16} />
           </button>
           {inDoing && (
             <button
               className="icon-btn small"
-              aria-label={it.status === 'waiting' ? 'Riprendi: torna in corso' : 'Metti in attesa'}
-              title={it.status === 'waiting' ? 'Riprendi' : 'Metti in attesa'}
+              aria-label={it.status === 'waiting' ? tr('Riprendi: torna in corso') : tr('Metti in attesa')}
+              title={it.status === 'waiting' ? tr('Riprendi') : tr('Metti in attesa')}
               onClick={() => actions.setStatus(it, it.status === 'waiting' ? 'doing' : 'waiting')}
             >
               <Icon name={it.status === 'waiting' ? 'ArrowUp' : 'ArrowDown'} size={16} />
             </button>
           )}
-          <button className="icon-btn small" aria-label={next ? `Sposta in ${next.label}` : "Già nell'ultima colonna"} disabled={!next} onClick={() => actions.setStatus(it, next.id)}>
+          <button className="icon-btn small" aria-label={next ? tr('Sposta in {0}', next.label) : tr('Già nell\'ultima colonna')} disabled={!next} onClick={() => actions.setStatus(it, next.id)}>
             <Icon name="ArrowRight" size={16} />
           </button>
         </div>
@@ -106,19 +107,19 @@ export function Board() {
     <div className="view board">
       <header className="topbar">
         <div className="brand">
-          <span className="kicker">Bacheca</span>
-          <h1>Impegni</h1>
+          <span className="kicker">{tr('Bacheca')}</span>
+          <h1>{tr('Impegni')}</h1>
         </div>
         <button className="btn primary" onClick={() => actions.create({ area: area || null })}>
           <Icon name="Plus" size={18} />
-          Nuovo
+          {tr('Nuovo')}
         </button>
       </header>
 
       {areas.length > 0 && (
-        <div className="chips scroll-x" role="group" aria-label="Filtra per area">
+        <div className="chips scroll-x" role="group" aria-label={tr('Filtra per area')}>
           <button className={`chip ${!area ? 'on' : ''}`} aria-pressed={!area} onClick={() => setArea('')}>
-            Tutte
+            {tr('Tutte')}
           </button>
           {areas.map((a) => (
             <button
@@ -149,18 +150,18 @@ export function Board() {
               </header>
               <div className="column-body">
                 {main.map(card)}
-                {!main.length && <span className="column-empty">{c.id === 'done' ? 'Niente negli ultimi 14 giorni' : 'Vuoto'}</span>}
+                {!main.length && <span className="column-empty">{c.id === 'done' ? tr('Niente negli ultimi 14 giorni') : tr('Vuoto')}</span>}
               </div>
               {c.id === 'doing' && (
                 <div className={`waiting-zone ${over === 'waiting' ? 'is-over' : ''}`} {...dropZone('waiting')}>
                   <header className="waiting-head">
                     <Icon name="Hourglass" size={14} />
-                    <h3>In attesa</h3>
+                    <h3>{tr('In attesa')}</h3>
                     <span className="column-count">{waiting.length}</span>
                   </header>
                   <div className="column-body">
                     {waiting.map(card)}
-                    {!waiting.length && <span className="column-empty">Niente in attesa di altri</span>}
+                    {!waiting.length && <span className="column-empty">{tr('Niente in attesa di altri')}</span>}
                   </div>
                 </div>
               )}

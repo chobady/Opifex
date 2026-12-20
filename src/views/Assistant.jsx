@@ -1,3 +1,4 @@
+import { tr } from '../lib/i18n.js';
 import { useEffect, useRef, useState } from 'react';
 import { Icon } from '../lib/icons.jsx';
 import { useApp } from '../lib/ctx.js';
@@ -7,10 +8,10 @@ import { cloudEnabled } from '../lib/firebase.js';
 import { Empty } from '../components/ui.jsx';
 
 const QUICK = [
-  { label: 'Riepilogo di oggi', q: 'Fammi il riepilogo di oggi: cosa ho in programma, cosa è scaduto e da cosa conviene partire.' },
-  { label: 'Revisione della settimana', q: 'Fammi la revisione della settimana: cosa ho chiuso negli ultimi 7 giorni, cosa è rimasto indietro e cosa mi aspetta nei prossimi 7.' },
-  { label: 'Cosa ho in sospeso?', q: 'Cosa ho in sospeso, raggruppato per area?' },
-  { label: 'Cosa sto aspettando?', q: 'Quali impegni sono in attesa di qualcuno o qualcosa?' },
+  { label: tr('Riepilogo di oggi'), q: tr('Fammi il riepilogo di oggi: cosa ho in programma, cosa è scaduto e da cosa conviene partire.') },
+  { label: tr('Revisione della settimana'), q: tr('Fammi la revisione della settimana: cosa ho chiuso negli ultimi 7 giorni, cosa è rimasto indietro e cosa mi aspetta nei prossimi 7.') },
+  { label: tr('Cosa ho in sospeso?'), q: tr('Cosa ho in sospeso, raggruppato per area?') },
+  { label: tr('Cosa sto aspettando?'), q: tr('Quali impegni sono in attesa di qualcuno o qualcosa?') },
 ];
 
 export function Assistant() {
@@ -47,18 +48,18 @@ export function Assistant() {
     <div className="view assistant">
       <header className="topbar">
         <div className="brand">
-          <span className="kicker">Assistente</span>
-          <h1>Chiedi ai tuoi dati</h1>
+          <span className="kicker">{tr('Assistente')}</span>
+          <h1>{tr('Chiedi ai tuoi dati')}</h1>
         </div>
         {chat.length > 0 && (
           <button className="btn ghost" onClick={() => setChat([])}>
-            Nuova chat
+            {tr('Nuova chat')}
           </button>
         )}
       </header>
 
       {!cloudEnabled ? (
-        <Empty icon="Sparkles" title="Assistente non collegato" text="L'assistente funziona dopo aver collegato Firebase e la chiave Gemini su Vercel (vedi README)." />
+        <Empty icon="Sparkles" title={tr('Assistente non collegato')} text={tr('L\'assistente funziona dopo aver collegato Firebase e la chiave Gemini su Vercel (vedi README).')} />
       ) : (
         <>
           <div className="chat">
@@ -67,7 +68,7 @@ export function Assistant() {
                 <span className="empty-icon">
                   <Icon name="Sparkles" size={26} />
                 </span>
-                <p>Conosco i tuoi impegni, obiettivi, problemi e oggetti. Chiedimi un riepilogo o un consiglio.</p>
+                <p>{tr('Conosco i tuoi impegni, obiettivi, problemi e oggetti. Chiedimi un riepilogo o un consiglio.')}</p>
               </div>
             )}
             {chat.map((m, i) => (
@@ -76,7 +77,7 @@ export function Assistant() {
               </div>
             ))}
             {busy && (
-              <div className="bubble model typing" role="status" aria-label="L'assistente sta scrivendo">
+              <div className="bubble model typing" role="status" aria-label={tr('L\'assistente sta scrivendo')}>
                 <i />
                 <i />
                 <i />
@@ -101,10 +102,10 @@ export function Assistant() {
             }}
           >
             <label className="capture-input">
-              <span className="sr-only">Domanda per l'assistente</span>
-              <input type="text" value={text} onChange={(e) => setText(e.target.value)} placeholder="Scrivi una domanda…" enterKeyHint="send" autoComplete="off" />
+              <span className="sr-only">{tr('Domanda per l\'assistente')}</span>
+              <input type="text" value={text} onChange={(e) => setText(e.target.value)} placeholder={tr('Scrivi una domanda…')} enterKeyHint="send" autoComplete="off" />
             </label>
-            <button type="submit" className="capture-btn send" aria-label="Invia" disabled={busy || !text.trim()}>
+            <button type="submit" className="capture-btn send" aria-label={tr('Invia')} disabled={busy || !text.trim()}>
               <Icon name="Send" size={20} />
             </button>
           </form>

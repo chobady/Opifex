@@ -1,3 +1,4 @@
+import { tr, LANG } from './i18n.js';
 import { idToken } from './firebase.js';
 import { todayStr, weekdayLong, isDone, PRIORITY } from './model.js';
 
@@ -8,10 +9,10 @@ async function call(payload) {
     res = await fetch('/api/gemini', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}) },
-      body: JSON.stringify(payload),
+      body: JSON.stringify({ ...payload, lang: LANG }),
     });
   } catch {
-    throw new Error("Assistente non raggiungibile: controlla la connessione.");
+    throw new Error(tr('Assistente non raggiungibile: controlla la connessione.'));
   }
   const raw = await res.text().catch(() => '');
   let data = null;
@@ -22,9 +23,9 @@ async function call(payload) {
   }
   if (res.ok && data) return data;
   if (data?.error) throw new Error(data.error);
-  const hint = res.status === 504 || /TIMEOUT/i.test(raw) ? ' (tempo scaduto sul server)' : '';
+  const hint = res.status === 504 || /TIMEOUT/i.test(raw) ? tr(' (tempo scaduto sul server)') : '';
   const code = (raw.match(/[A-Z_]{12,}/) || [])[0] || raw.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 120);
-  throw new Error(`L'assistente non ha risposto${hint}. Codice ${res.status}${code ? `: ${code}` : ''}.`);
+  throw new Error(tr('L\'assistente non ha risposto{0}. Codice {1}{2}.', hint, res.status, code ? `: ${code}` : ''));
 }
 
 // Trasforma un pensiero (testo, foto o audio) in una o piu' proposte di elementi.
@@ -52,9 +53,9 @@ function compactItems(items, areas, limit = 300) {
       tipo: it.type,
       titolo: it.title,
       area: areaName[it.area] || null,
-      importanza: PRIORITY[it.priority]?.label || 'Normale',
-      stato: it.someday ? 'un giorno forse' : it.status,
-      quando: it.when?.kind === 'asap' ? 'prima possibile' : it.when?.kind === 'date' ? `${it.when.date}${it.when.time ? ' ' + it.when.time : ''}` : null,
+      importanza: PRIORITY[it.priority]?.label || tr('Normale'),
+      stato: it.someday ? tr('un giorno forse') : it.status,
+      quando: it.when?.kind === 'asap' ? tr('prima possibile') : it.when?.kind === 'date' ? `${it.when.date}${it.when.time ? ' ' + it.when.time : ''}` : null,
       ricorrenza: it.recur || (it.type === 'abitudine' ? it.habit?.mode || 'daily' : null),
       fattoIl: it.doneAt || null,
       umore: it.mood || undefined,
@@ -122,7 +123,7 @@ export async function suggestSteps({ item, areas }) {
       notes: item.notes || '',
       area: areas.find((a) => a.id === item.area)?.name || '',
       priority: item.priority || 'normale',
-      date: item.when?.kind === 'date' ? item.when.date || '' : item.when?.kind === 'asap' ? 'prima possibile' : '',
+      date: item.when?.kind === 'date' ? item.when.date || '' : item.when?.kind === 'asap' ? tr('prima possibile') : '',
       minutes: item.minutes || null,
       steps: (item.checklist || []).map((c) => ({ t: c.t, done: !!c.done })),
     },
@@ -171,7 +172,7 @@ export function fileToResizedJpeg(file, max = 1280) {
     };
     img.onerror = () => {
       URL.revokeObjectURL(url);
-      reject(new Error('Non riesco a leggere questa immagine.'));
+      reject(new Error(tr('Non riesco a leggere questa immagine.')));
     };
     img.src = url;
   });
@@ -181,7 +182,7 @@ export function blobToBase64(blob) {
   return new Promise((resolve, reject) => {
     const r = new FileReader();
     r.onload = () => resolve(String(r.result).split(',')[1]);
-    r.onerror = () => reject(new Error("Non riesco a leggere l'audio."));
+    r.onerror = () => reject(new Error(tr('Non riesco a leggere l\'audio.')));
     r.readAsDataURL(blob);
   });
 }

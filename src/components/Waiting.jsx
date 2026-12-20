@@ -1,3 +1,4 @@
+import { tr } from '../lib/i18n.js';
 import { useState } from 'react';
 import { Icon } from '../lib/icons.jsx';
 import { useApp } from '../lib/ctx.js';
@@ -32,30 +33,30 @@ export function WaitingSheet({ item, onClose }) {
 
   return (
     <Sheet
-      title="In attesa di chi?"
+      title={tr('In attesa di chi?')}
       kicker={item.title}
       onClose={onClose}
       footer={
         <>
           <button className="btn ghost" onClick={onClose}>
-            Annulla
+            {tr('Annulla')}
           </button>
           <span className="grow" />
           <button className="btn primary" disabled={!ok} onClick={() => confirm()}>
             <Icon name="Hourglass" size={18} />
-            Metti in attesa
+            {tr('Metti in attesa')}
           </button>
         </>
       }
     >
       <label className="field">
-        <span className="field-label">Nome</span>
+        <span className="field-label">{tr('Nome')}</span>
         <input
           className="input"
           value={name}
           onChange={(e) => setName(e.target.value)}
           onKeyDown={(e) => e.key === 'Enter' && confirm()}
-          placeholder="es. Marco, il commercialista, l’idraulico…"
+          placeholder={tr('es. Marco, il commercialista, l’idraulico…')}
           autoFocus
         />
       </label>

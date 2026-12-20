@@ -1,5 +1,6 @@
 // Spazi → Casa: le stanze di casa. Attivarne una aggiunge agli impegni di oggi
 // "Pulire e riordinare: <stanza>"; quando lo segni fatto la stanza torna a posto.
+import { tr } from '../lib/i18n.js';
 import { useState } from 'react';
 import { Icon } from '../lib/icons.jsx';
 import { useApp } from '../lib/ctx.js';
@@ -10,22 +11,22 @@ import { isDone, diffDays, uid } from '../lib/model.js';
 
 // Stanze suggerite, con un'icona riconoscibile per ciascuna.
 export const ROOM_PRESETS = [
-  { name: 'Cucina', icon: 'CookingPot' },
-  { name: 'Soggiorno', icon: 'Sofa' },
-  { name: 'Camera da letto', icon: 'BedDouble' },
-  { name: 'Bagno', icon: 'Bath' },
-  { name: 'Secondo bagno', icon: 'Toilet' },
-  { name: 'Cameretta', icon: 'Baby' },
-  { name: 'Studio', icon: 'Briefcase' },
-  { name: 'Sala da pranzo', icon: 'UtensilsCrossed' },
-  { name: 'Ingresso', icon: 'DoorOpen' },
-  { name: 'Lavanderia', icon: 'WashingMachine' },
-  { name: 'Ripostiglio', icon: 'Package' },
-  { name: 'Cabina armadio', icon: 'Shirt' },
-  { name: 'Balcone', icon: 'Flower2' },
-  { name: 'Giardino', icon: 'Trees' },
-  { name: 'Garage', icon: 'Car' },
-  { name: 'Cantina', icon: 'Warehouse' },
+  { name: tr('Cucina'), icon: 'CookingPot' },
+  { name: tr('Soggiorno'), icon: 'Sofa' },
+  { name: tr('Camera da letto'), icon: 'BedDouble' },
+  { name: tr('Bagno'), icon: 'Bath' },
+  { name: tr('Secondo bagno'), icon: 'Toilet' },
+  { name: tr('Cameretta'), icon: 'Baby' },
+  { name: tr('Studio'), icon: 'Briefcase' },
+  { name: tr('Sala da pranzo'), icon: 'UtensilsCrossed' },
+  { name: tr('Ingresso'), icon: 'DoorOpen' },
+  { name: tr('Lavanderia'), icon: 'WashingMachine' },
+  { name: tr('Ripostiglio'), icon: 'Package' },
+  { name: tr('Cabina armadio'), icon: 'Shirt' },
+  { name: tr('Balcone'), icon: 'Flower2' },
+  { name: tr('Giardino'), icon: 'Trees' },
+  { name: tr('Garage'), icon: 'Car' },
+  { name: tr('Cantina'), icon: 'Warehouse' },
 ];
 const ROOM_ICONS = [...new Set([...ROOM_PRESETS.map((r) => r.icon), 'Bed', 'Armchair', 'Lamp', 'Tv', 'Refrigerator', 'Dumbbell', 'Gamepad2', 'Fence', 'House'])];
 
@@ -54,7 +55,7 @@ function guessIcon(name) {
   return rules.find(([re]) => re.test(n))?.[1] || 'House';
 }
 
-const taskTitle = (room) => `Pulire e riordinare: ${room.name}`;
+const taskTitle = (room) => tr('Pulire e riordinare: {0}', room.name);
 
 export function HouseView({ onBack }) {
   const { allItems: items, areas, settings, today, actions, groups, groupActions } = useApp();
@@ -92,7 +93,7 @@ export function HouseView({ onBack }) {
     const clean = n.trim();
     if (!clean) return;
     if (rooms.some((r) => r.name.toLowerCase() === clean.toLowerCase())) {
-      actions.toast(`${clean} c’è già.`);
+      actions.toast(tr('{0} c’è già.', clean));
       return;
     }
     sfx.done();
@@ -113,7 +114,7 @@ export function HouseView({ onBack }) {
       when: { kind: 'date', date: today, time: null },
     };
     actions.save({ ...newRoomTask(it) });
-    actions.toast(`${r.name}: aggiunta agli impegni di oggi.`);
+    actions.toast(tr('{0}: aggiunta agli impegni di oggi.', r.name));
   }
 
   function newRoomTask(partial) {
@@ -138,7 +139,7 @@ export function HouseView({ onBack }) {
     sfx.remove();
     const before = roomsOf(r.gid);
     saveRooms(before.filter((x) => x.id !== r.id), r.gid);
-    actions.toast(`Stanza “${r.name}” tolta.`, { undo: () => saveRooms(before, r.gid) });
+    actions.toast(tr('Stanza “{0}” tolta.', r.name), { undo: () => saveRooms(before, r.gid) });
   }
 
   const missing = ROOM_PRESETS.filter((p) => !rooms.some((r) => r.name.toLowerCase() === p.name.toLowerCase()));
@@ -146,10 +147,10 @@ export function HouseView({ onBack }) {
 
   return (
     <div className="view spaces house">
-      <SubHeader title="Casa" onBack={onBack} onAdd={editing ? null : () => setEditing(true)} addLabel="Stanze" />
+      <SubHeader title={tr('Casa')} onBack={onBack} onAdd={editing ? null : () => setEditing(true)} addLabel={tr('Stanze')} />
       <p className="sheet-intro">
-        Tocca una stanza per metterla negli impegni di oggi: “pulire e riordinare”. Quando la segni fatta, la stanza torna in ordine.
-        {active ? ` Oggi: ${active} ${active === 1 ? 'stanza' : 'stanze'}.` : ''}
+        {tr('Tocca una stanza per metterla negli impegni di oggi: “pulire e riordinare”. Quando la segni fatta, la stanza torna in ordine.')}
+        {active ? tr(' Oggi: {0} {1}.', active, active === 1 ? tr('stanza') : tr('stanze')) : ''}
       </p>
 
       {rooms.length > 0 && (
@@ -164,7 +165,7 @@ export function HouseView({ onBack }) {
                 <button
                   className="room-main"
                   aria-pressed={!!t}
-                  aria-label={t ? `Segna fatta: ${r.name}` : `Metti in oggi: ${r.name}`}
+                  aria-label={t ? tr('Segna fatta: {0}', r.name) : tr('Metti in oggi: {0}', r.name)}
                   onClick={() => (t ? actions.toggleDone(t) : activate(r))}
                 >
                   <span className="room-icon">
@@ -179,21 +180,21 @@ export function HouseView({ onBack }) {
                   <span className="room-sub">
                     {t
                       ? late
-                        ? 'Rimasta indietro · tocca quando è fatta'
-                        : 'Oggi · tocca quando è fatta'
+                        ? tr('Rimasta indietro · tocca quando è fatta')
+                        : tr('Oggi · tocca quando è fatta')
                       : days == null
-                        ? 'Mai fatta con Opifex'
+                        ? tr('Mai fatta con Opifex')
                         : days === 0
-                          ? 'Sistemata oggi'
+                          ? tr('Sistemata oggi')
                           : days === 1
-                            ? 'Sistemata ieri'
-                            : `Sistemata ${days} giorni fa`}
+                            ? tr('Sistemata ieri')
+                            : tr('Sistemata {0} giorni fa', days)}
                   </span>
                 </button>
                 {t && (
                   <button
                     className="room-x"
-                    aria-label={`Togli da oggi: ${r.name}`}
+                    aria-label={tr('Togli da oggi: {0}', r.name)}
                     onClick={() => {
                       sfx.close();
                       actions.remove(t);
@@ -210,18 +211,18 @@ export function HouseView({ onBack }) {
 
       {editing && (
         <section className="rooms-edit">
-          <SectionTitle right={rooms.length ? <button className="btn ghost small" onClick={() => setEditing(false)}>Fatto</button> : null}>Le tue stanze</SectionTitle>
+          <SectionTitle right={rooms.length ? <button className="btn ghost small" onClick={() => setEditing(false)}>{tr('Fatto')}</button> : null}>{tr('Le tue stanze')}</SectionTitle>
 
-          {groups.length > 0 && <p className="field-hint">Il lucchetto vuol dire “solo tua”: toccalo per condividere la stanza con {groups[0].name}. Le stanze condivise le vedete tutti, e chi la sistema la segna per tutti.</p>}
+          {groups.length > 0 && <p className="field-hint">{tr('Il lucchetto vuol dire “solo tua”: toccalo per condividere la stanza con ')}{groups[0].name}. Le stanze condivise le vedete tutti, e chi la sistema la segna per tutti.</p>}
           {rooms.map((r) => (
             <div key={`${r.gid || 'me'}-${r.id}`} className="room-edit-row">
-              <button className="icon-btn boxed" aria-label={`Cambia icona: ${r.name}`} onClick={() => setPicking(picking === r.id ? null : r.id)}>
+              <button className="icon-btn boxed" aria-label={tr('Cambia icona: {0}', r.name)} onClick={() => setPicking(picking === r.id ? null : r.id)}>
                 <Icon name={r.icon || 'House'} size={20} />
               </button>
               <input
                 className="input"
                 defaultValue={r.name}
-                aria-label="Nome della stanza"
+                aria-label={tr('Nome della stanza')}
                 onBlur={(e) => {
                   const v = e.target.value.trim();
                   if (v && v !== r.name) updateRoom(r, { name: v });
@@ -230,14 +231,14 @@ export function HouseView({ onBack }) {
               {groups.length > 0 && (
                 <button
                   className={`icon-btn ${r.gid ? 'sel' : ''}`}
-                  aria-label={r.gid ? `Non condividere più: ${r.name}` : `Condividi con ${groups[0].name}: ${r.name}`}
-                  title={r.gid ? `Condivisa con ${r.gname}` : 'Solo tua'}
+                  aria-label={r.gid ? tr('Non condividere più: {0}', r.name) : tr('Condividi con {0}: {1}', groups[0].name, r.name)}
+                  title={r.gid ? tr('Condivisa con {0}', r.gname) : tr('Solo tua')}
                   onClick={() => moveRoom(r, r.gid ? null : groups[0].id)}
                 >
                   <Icon name={r.gid ? 'Users' : 'Lock'} size={18} />
                 </button>
               )}
-              <button className="icon-btn" aria-label={`Togli: ${r.name}`} onClick={() => remove(r)}>
+              <button className="icon-btn" aria-label={tr('Togli: {0}', r.name)} onClick={() => remove(r)}>
                 <Icon name="Trash2" size={18} />
               </button>
               {picking === r.id && (
@@ -271,15 +272,15 @@ export function HouseView({ onBack }) {
             <span className="room-add-icon">
               <Icon name={icon || (name.trim() ? guessIcon(name) : 'Plus')} size={20} />
             </span>
-            <input className="input" value={name} onChange={(e) => setName(e.target.value)} placeholder="Nuova stanza (es. Cucina)" aria-label="Nuova stanza" />
+            <input className="input" value={name} onChange={(e) => setName(e.target.value)} placeholder={tr('Nuova stanza (es. Cucina)')} aria-label={tr('Nuova stanza')} />
             <button className="btn primary" type="submit" disabled={!name.trim()}>
-              Aggiungi
+              {tr('Aggiungi')}
             </button>
           </form>
 
           {missing.length > 0 && (
             <>
-              <p className="field-hint">Oppure tocca per aggiungere:</p>
+              <p className="field-hint">{tr('Oppure tocca per aggiungere:')}</p>
               <div className="room-presets">
                 {missing.map((p) => (
                   <button key={p.name} className="chip" onClick={() => addRoom(p.name, p.icon)}>

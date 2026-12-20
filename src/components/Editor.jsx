@@ -1,3 +1,4 @@
+import { tr } from '../lib/i18n.js';
 import { useMemo, useState } from 'react';
 import { Icon } from '../lib/icons.jsx';
 import { useApp } from '../lib/ctx.js';
@@ -10,9 +11,9 @@ import { cloudEnabled } from '../lib/firebase.js';
 import { TYPES, TYPE_IDS, PRIORITIES, STATUSES, RECURS, ADVANCES, DURATIONS, durationLabel, HABIT_MODES, DEFAULT_HABIT, isDoable, uid, matches, todayStr, addDays, goalProgress, toNumber } from '../lib/model.js';
 
 const WHEN = [
-  { id: 'none', label: 'Nessuna data' },
-  { id: 'asap', label: 'Prima possibile', icon: 'Zap' },
-  { id: 'date', label: 'Data', icon: 'CalendarDays' },
+  { id: 'none', label: tr('Nessuna data') },
+  { id: 'asap', label: tr('Prima possibile'), icon: 'Zap' },
+  { id: 'date', label: tr('Data'), icon: 'CalendarDays' },
 ];
 
 export function Editor({ item, isNew, banner, onSave, onAction, onDelete, onClose }) {
@@ -45,7 +46,7 @@ export function Editor({ item, isNew, banner, onSave, onAction, onDelete, onClos
     const title = d.title.trim();
     if (!title) {
       sfx.error();
-      actions.toast('Scrivi almeno un titolo.');
+      actions.toast(tr('Scrivi almeno un titolo.'));
       return;
     }
     if (needsWho()) return;
@@ -74,7 +75,7 @@ export function Editor({ item, isNew, banner, onSave, onAction, onDelete, onClos
   function needsWho() {
     if (d.status === 'waiting' && isDoable(d) && d.type !== 'abitudine' && !(d.waitingFor || '').trim()) {
       sfx.error();
-      actions.toast('Scrivi in attesa di chi.');
+      actions.toast(tr('Scrivi in attesa di chi.'));
       document.getElementById('opifex-waiting')?.focus();
       return true;
     }
@@ -85,7 +86,7 @@ export function Editor({ item, isNew, banner, onSave, onAction, onDelete, onClos
     const title = d.title.trim();
     if (!title) {
       sfx.error();
-      actions.toast('Scrivi almeno un titolo.');
+      actions.toast(tr('Scrivi almeno un titolo.'));
       return;
     }
     if (needsWho()) return;
@@ -111,7 +112,7 @@ export function Editor({ item, isNew, banner, onSave, onAction, onDelete, onClos
   async function splitSteps() {
     if (splitting) return;
     if (!(d.title || '').trim()) {
-      setSplitError('Scrivi prima il titolo: Gemini parte da lì.');
+      setSplitError(tr('Scrivi prima il titolo: Gemini parte da lì.'));
       return;
     }
     setSplitting(true);
@@ -121,13 +122,13 @@ export function Editor({ item, isNew, banner, onSave, onAction, onDelete, onClos
       const steps = await suggestSteps({ item: d, areas });
       const have = new Set((d.checklist || []).map((c) => c.t.trim().toLowerCase()));
       const fresh = steps.filter((t) => !have.has(t.trim().toLowerCase()));
-      if (!fresh.length) setSplitError('Gemini non ha trovato passi nuovi da aggiungere.');
+      if (!fresh.length) setSplitError(tr('Gemini non ha trovato passi nuovi da aggiungere.'));
       else {
         setD((cur) => ({ ...cur, checklist: [...(cur.checklist || []), ...fresh.map((t) => ({ id: uid(), t, done: false }))] }));
         sfx.done();
       }
     } catch (err) {
-      setSplitError(err.message || 'Gemini non ha risposto. Riprova.');
+      setSplitError(err.message || tr('Gemini non ha risposto. Riprova.'));
     } finally {
       setSplitting(false);
     }
@@ -135,18 +136,18 @@ export function Editor({ item, isNew, banner, onSave, onAction, onDelete, onClos
 
   async function guessDuration() {
     if (!(d.title || '').trim()) {
-      setEstimate({ busy: false, text: 'Scrivi prima il titolo.' });
+      setEstimate({ busy: false, text: tr('Scrivi prima il titolo.') });
       return;
     }
     setEstimate({ busy: true, text: '' });
     sfx.tap();
     try {
       const r = await estimateMinutes({ item: d, areas });
-      if (!r.minutes) throw new Error('Gemini non ha saputo stimarlo.');
+      if (!r.minutes) throw new Error(tr('Gemini non ha saputo stimarlo.'));
       setD((cur) => ({ ...cur, minutes: r.minutes }));
-      setEstimate({ busy: false, text: `Stima di Gemini: ${durationLabel(r.minutes)}${r.why ? `. ${r.why}` : ''}` });
+      setEstimate({ busy: false, text: tr('Stima di Gemini: {0}{1}', durationLabel(r.minutes), r.why ? `. ${r.why}` : '') });
     } catch (err) {
-      setEstimate({ busy: false, text: err.message || 'Gemini non ha risposto. Riprova.' });
+      setEstimate({ busy: false, text: err.message || tr('Gemini non ha risposto. Riprova.') });
     }
   }
 
@@ -160,31 +161,31 @@ export function Editor({ item, isNew, banner, onSave, onAction, onDelete, onClos
 
   const typeOptions = TYPE_IDS.map((id) => ({ id, label: TYPES[id].label, icon: TYPES[id].icon }));
   const prioOptions = PRIORITIES.map((p) => ({ id: p.id, label: p.label, className: `p-${p.id} prio-chip` }));
-  const areaOptions = [{ id: '', label: 'Nessuna' }, ...areas.map((a) => ({ id: a.id, label: a.name, icon: a.icon }))];
+  const areaOptions = [{ id: '', label: tr('Nessuna') }, ...areas.map((a) => ({ id: a.id, label: a.name, icon: a.icon }))];
 
   return (
     <Sheet
-      title={isNew ? `Nuovo: ${TYPES[d.type].label.toLowerCase()}` : TYPES[d.type].label}
-      kicker={banner ? null : isNew ? 'Nuovo elemento' : 'Modifica'}
+      title={isNew ? tr('Nuovo: {0}', TYPES[d.type].label.toLowerCase()) : TYPES[d.type].label}
+      kicker={banner ? null : isNew ? tr('Nuovo elemento') : tr('Modifica')}
       onClose={onClose}
       footer={
         <>
           {!isNew &&
             (confirmDelete ? (
               <button className="btn danger" onClick={() => onDelete(d)}>
-                Conferma eliminazione
+                {tr('Conferma eliminazione')}
               </button>
             ) : (
-              <button className="btn ghost" aria-label="Elimina" onClick={() => setConfirmDelete(true)}>
+              <button className="btn ghost" aria-label={tr('Elimina')} onClick={() => setConfirmDelete(true)}>
                 <Icon name="Trash2" size={18} />
               </button>
             ))}
           <span className="grow" />
           <button className="btn ghost" onClick={onClose}>
-            Annulla
+            {tr('Annulla')}
           </button>
           <button className="btn primary" onClick={save}>
-            Salva
+            {tr('Salva')}
           </button>
         </>
       }
@@ -204,76 +205,76 @@ export function Editor({ item, isNew, banner, onSave, onAction, onDelete, onClos
       )}
 
       <label className="field">
-        <span className="field-label">Titolo</span>
+        <span className="field-label">{tr('Titolo')}</span>
         <input
           className="input title-input"
           value={d.title}
           onChange={(e) => set({ title: e.target.value })}
-          placeholder="Cosa c'è da fare?"
+          placeholder={tr('Cosa c\'è da fare?')}
           autoFocus={isNew && !d.title}
         />
       </label>
 
-      <Field label="Tipo">
-        <Chips options={typeOptions} value={d.type} onChange={changeType} label="Tipo" />
+      <Field label={tr('Tipo')}>
+        <Chips options={typeOptions} value={d.type} onChange={changeType} label={tr('Tipo')} />
       </Field>
 
-      <Field label="Importanza">
-        <Chips options={prioOptions} value={d.priority} onChange={(priority) => set({ priority })} label="Importanza" />
+      <Field label={tr('Importanza')}>
+        <Chips options={prioOptions} value={d.priority} onChange={(priority) => set({ priority })} label={tr('Importanza')} />
       </Field>
 
-      <Field label="Area" hint={areas.length ? null : 'Non hai ancora aree: le crei da Spazi › Aree.'}>
-        <Chips options={areaOptions} value={d.area || ''} onChange={(area) => set({ area: area || null })} label="Area" />
+      <Field label={tr('Area')} hint={areas.length ? null : tr('Non hai ancora aree: le crei da Spazi › Aree.')}>
+        <Chips options={areaOptions} value={d.area || ''} onChange={(area) => set({ area: area || null })} label={tr('Area')} />
       </Field>
 
       {(groups || []).length > 0 && ['impegno', 'problema', 'obiettivo'].includes(d.type) && (
-        <Field label="Condividi" hint={d.group ? 'Lo vedono tutti i membri del gruppo.' : null}>
+        <Field label={tr('Condividi')} hint={d.group ? tr('Lo vedono tutti i membri del gruppo.') : null}>
           <Chips
-            options={[{ id: '', label: 'Solo io', icon: 'Lock' }, ...groups.map((g) => ({ id: g.id, label: g.name, icon: 'Users' }))]}
+            options={[{ id: '', label: tr('Solo io'), icon: 'Lock' }, ...groups.map((g) => ({ id: g.id, label: g.name, icon: 'Users' }))]}
             value={d.group || ''}
             onChange={(g) => set({ group: g || null, assignee: g ? d.assignee || null : null })}
-            label="Condividi"
+            label={tr('Condividi')}
           />
           {d.group && (
             <>
-              <span className="field-label sub">Chi lo fa</span>
+              <span className="field-label sub">{tr('Chi lo fa')}</span>
               <Chips
                 options={[
-                  { id: '', label: 'Chiunque' },
-                  ...Object.entries(groups.find((g) => g.id === d.group)?.memberInfo || {}).map(([id, m]) => ({ id, label: id === user.uid ? `${m.name || 'Io'} (io)` : m.name || m.email || 'Membro' })),
+                  { id: '', label: tr('Chiunque') },
+                  ...Object.entries(groups.find((g) => g.id === d.group)?.memberInfo || {}).map(([id, m]) => ({ id, label: id === user.uid ? tr('{0} (io)', m.name || tr('Io')) : m.name || m.email || tr('Membro') })),
                 ]}
                 value={d.assignee || ''}
                 onChange={(a) => set({ assignee: a || null })}
-                label="Chi lo fa"
+                label={tr('Chi lo fa')}
               />
             </>
           )}
         </Field>
       )}
 
-      <Field label="Stato generale" hint={d.someday ? 'Non compare in Oggi né in Bacheca finché non lo riattivi.' : null}>
+      <Field label={tr('Stato generale')} hint={d.someday ? tr('Non compare in Oggi né in Bacheca finché non lo riattivi.') : null}>
         <Chips
           options={[
-            { id: 'on', label: 'Attivo', icon: 'Zap' },
-            { id: 'someday', label: 'Un giorno, forse', icon: 'Hourglass' },
+            { id: 'on', label: tr('Attivo'), icon: 'Zap' },
+            { id: 'someday', label: tr('Un giorno, forse'), icon: 'Hourglass' },
           ]}
           value={d.someday ? 'someday' : 'on'}
           onChange={(v) => set({ someday: v === 'someday' })}
-          label="Stato generale"
+          label={tr('Stato generale')}
         />
       </Field>
 
       {isHabit && (
-        <Field label="Quanto spesso">
-          <Chips options={HABIT_MODES} value={habit.mode} onChange={(mode) => set({ habit: { ...habit, mode } })} label="Frequenza" />
+        <Field label={tr('Quanto spesso')}>
+          <Chips options={HABIT_MODES} value={habit.mode} onChange={(mode) => set({ habit: { ...habit, mode } })} label={tr('Frequenza')} />
           {habit.mode === 'times' && (
             <>
-              <span className="field-label sub">Quante volte a settimana</span>
+              <span className="field-label sub">{tr('Quante volte a settimana')}</span>
               <Chips
                 options={[1, 2, 3, 4, 5, 6].map((n) => ({ id: String(n), label: String(n) }))}
                 value={String(habit.perWeek)}
                 onChange={(n) => set({ habit: { ...habit, perWeek: Number(n) } })}
-                label="Volte a settimana"
+                label={tr('Volte a settimana')}
               />
             </>
           )}
@@ -281,33 +282,33 @@ export function Editor({ item, isNew, banner, onSave, onAction, onDelete, onClos
       )}
 
       {isGoal && (
-        <Field label="Come lo misuri?" hint={d.measure ? null : 'Con le tappe il progresso si calcola da solo: passi e impegni collegati fatti, sul totale.'}>
+        <Field label={tr('Come lo misuri?')} hint={d.measure ? null : tr('Con le tappe il progresso si calcola da solo: passi e impegni collegati fatti, sul totale.')}>
           <Chips
             options={[
-              { id: 'steps', label: 'Con le tappe', icon: 'ListTodo' },
-              { id: 'measure', label: 'Con un numero', icon: 'Gauge' },
+              { id: 'steps', label: tr('Con le tappe'), icon: 'ListTodo' },
+              { id: 'measure', label: tr('Con un numero'), icon: 'Gauge' },
             ]}
             value={d.measure ? 'measure' : 'steps'}
             onChange={(v) => set({ measure: v === 'measure' ? { start: '', current: '', target: '', unit: '', ...(d.measure || {}) } : null })}
-            label="Misura"
+            label={tr('Misura')}
           />
           {d.measure && (
             <div className="measure-grid">
               <label>
-                <span className="field-label sub">Parti da</span>
-                <input className="input" inputMode="decimal" value={d.measure.start ?? ''} onChange={(e) => setMeasure({ start: e.target.value })} placeholder="es. 82" />
+                <span className="field-label sub">{tr('Parti da')}</span>
+                <input className="input" inputMode="decimal" value={d.measure.start ?? ''} onChange={(e) => setMeasure({ start: e.target.value })} placeholder={tr('es. 82')} />
               </label>
               <label>
-                <span className="field-label sub">Adesso</span>
-                <input className="input" inputMode="decimal" value={d.measure.current ?? ''} onChange={(e) => setMeasure({ current: e.target.value })} placeholder="es. 80" />
+                <span className="field-label sub">{tr('Adesso')}</span>
+                <input className="input" inputMode="decimal" value={d.measure.current ?? ''} onChange={(e) => setMeasure({ current: e.target.value })} placeholder={tr('es. 80')} />
               </label>
               <label>
-                <span className="field-label sub">Arrivo</span>
-                <input className="input" inputMode="decimal" value={d.measure.target ?? ''} onChange={(e) => setMeasure({ target: e.target.value })} placeholder="es. 75" />
+                <span className="field-label sub">{tr('Arrivo')}</span>
+                <input className="input" inputMode="decimal" value={d.measure.target ?? ''} onChange={(e) => setMeasure({ target: e.target.value })} placeholder={tr('es. 75')} />
               </label>
               <label>
-                <span className="field-label sub">Unità</span>
-                <input className="input" value={d.measure.unit ?? ''} onChange={(e) => setMeasure({ unit: e.target.value })} placeholder="kg, €, libri…" />
+                <span className="field-label sub">{tr('Unità')}</span>
+                <input className="input" value={d.measure.unit ?? ''} onChange={(e) => setMeasure({ unit: e.target.value })} placeholder={tr('kg, €, libri…')} />
               </label>
             </div>
           )}
@@ -315,57 +316,57 @@ export function Editor({ item, isNew, banner, onSave, onAction, onDelete, onClos
       )}
 
       {!isHabit && (
-      <Field label="Quando">
-        <Chips options={WHEN} value={d.when.kind} onChange={(kind) => setWhen({ kind, date: kind === 'date' ? d.when.date || today : d.when.date })} label="Quando" />
+      <Field label={tr('Quando')}>
+        <Chips options={WHEN} value={d.when.kind} onChange={(kind) => setWhen({ kind, date: kind === 'date' ? d.when.date || today : d.when.date })} label={tr('Quando')} />
         {d.when.kind === 'date' && (
           <>
             <div className="when-grid">
               <label>
-                <span className="sr-only">Giorno</span>
+                <span className="sr-only">{tr('Giorno')}</span>
                 <input className="input" type="date" value={d.when.date || ''} onChange={(e) => setWhen({ date: e.target.value })} />
               </label>
               <label>
-                <span className="sr-only">Ora (facoltativa)</span>
+                <span className="sr-only">{tr('Ora (facoltativa)')}</span>
                 <input className="input" type="time" value={d.when.time || ''} onChange={(e) => setWhen({ time: e.target.value || null })} />
               </label>
             </div>
             <div className="quick-dates">
               <button type="button" className="link-btn" onClick={() => setWhen({ date: today })}>
-                Oggi
+                {tr('Oggi')}
               </button>
               <button type="button" className="link-btn" onClick={() => setWhen({ date: addDays(today, 1) })}>
-                Domani
+                {tr('Domani')}
               </button>
               <button type="button" className="link-btn" onClick={() => setWhen({ date: addDays(today, 7) })}>
-                Tra una settimana
+                {tr('Tra una settimana')}
               </button>
               {d.when.time && (
                 <button type="button" className="link-btn" onClick={() => setWhen({ time: null })}>
-                  Togli l’ora
+                  {tr('Togli l’ora')}
                 </button>
               )}
             </div>
-            <span className="field-label sub">Si ripete</span>
-            <Chips options={RECURS} value={d.recur || ''} onChange={(recur) => set({ recur })} label="Ripetizione" />
-            <span className="field-label sub">Mostralo “In arrivo” prima</span>
-            <Chips options={ADVANCES} value={String(d.advanceDays || 0)} onChange={(v) => set({ advanceDays: Number(v) })} label="Anticipo" />
+            <span className="field-label sub">{tr('Si ripete')}</span>
+            <Chips options={RECURS} value={d.recur || ''} onChange={(recur) => set({ recur })} label={tr('Ripetizione')} />
+            <span className="field-label sub">{tr('Mostralo “In arrivo” prima')}</span>
+            <Chips options={ADVANCES} value={String(d.advanceDays || 0)} onChange={(v) => set({ advanceDays: Number(v) })} label={tr('Anticipo')} />
           </>
         )}
       </Field>
       )}
 
       {(d.type === 'impegno' || isHabit) && (
-        <Field label={isHabit ? 'Quanto dura' : 'Quanto ci vuole'} hint={d.slips >= 3 ? `Rimandato ${d.slips} volte: forse va spezzato in passi più piccoli.` : null}>
+        <Field label={isHabit ? tr('Quanto dura') : tr('Quanto ci vuole')} hint={d.slips >= 3 ? tr('Rimandato {0} volte: forse va spezzato in passi più piccoli.', d.slips) : null}>
           <Chips
-            options={[{ id: '', label: 'Non so' }, ...DURATIONS.map((m) => ({ id: String(m), label: durationLabel(m) }))]}
+            options={[{ id: '', label: tr('Non so') }, ...DURATIONS.map((m) => ({ id: String(m), label: durationLabel(m) }))]}
             value={DURATIONS.includes(d.minutes) ? String(d.minutes) : d.minutes ? 'x' : ''}
             onChange={(v) => set({ minutes: v ? Number(v) : null })}
-            label="Durata"
+            label={tr('Durata')}
           />
           {cloudEnabled && !isHabit && (
             <button type="button" className={`btn ghost split-btn ${estimate.busy ? 'busy' : ''}`} onClick={guessDuration} disabled={estimate.busy}>
               <Icon name={estimate.busy ? 'LoaderCircle' : 'Timer'} size={18} />
-              {estimate.busy ? 'Gemini sta stimando…' : 'Stima la durata con Gemini'}
+              {estimate.busy ? tr('Gemini sta stimando…') : tr('Stima la durata con Gemini')}
             </button>
           )}
           {estimate.text && <p className="field-hint">{estimate.text}</p>}
@@ -373,18 +374,18 @@ export function Editor({ item, isNew, banner, onSave, onAction, onDelete, onClos
       )}
 
       {doable && !isHabit && (
-        <Field label="Stato">
-          <Chips options={STATUSES} value={d.status} onChange={(status) => set({ status })} label="Stato" />
+        <Field label={tr('Stato')}>
+          <Chips options={STATUSES} value={d.status} onChange={(status) => set({ status })} label={tr('Stato')} />
           {d.status === 'waiting' && (
             <>
-            <span className="field-label sub">In attesa di chi? (obbligatorio)</span>
+            <span className="field-label sub">{tr('In attesa di chi? (obbligatorio)')}</span>
             <input
               id="opifex-waiting"
               className={`input ${(d.waitingFor || '').trim() ? '' : 'needs'}`}
               value={d.waitingFor || ''}
               onChange={(e) => set({ waitingFor: e.target.value })}
-              placeholder="es. Marco, il commercialista…"
-              aria-label="In attesa di chi"
+              placeholder={tr('es. Marco, il commercialista…')}
+              aria-label={tr('In attesa di chi')}
               aria-required="true"
               list="opifex-people"
               autoFocus={!item.waitingFor}
@@ -402,12 +403,12 @@ export function Editor({ item, isNew, banner, onSave, onAction, onDelete, onClos
       {d.type === 'oggetto' && (
         <div className="when-grid">
           <label className="field">
-            <span className="field-label">Prezzo</span>
-            <input className="input" value={d.price || ''} onChange={(e) => set({ price: e.target.value })} placeholder="es. 25 €" inputMode="decimal" />
+            <span className="field-label">{tr('Prezzo')}</span>
+            <input className="input" value={d.price || ''} onChange={(e) => set({ price: e.target.value })} placeholder={tr('es. 25 €')} inputMode="decimal" />
           </label>
           <label className="field">
-            <span className="field-label">Link o negozio</span>
-            <input className="input" value={d.url || ''} onChange={(e) => set({ url: e.target.value })} placeholder="dove comprarlo" />
+            <span className="field-label">{tr('Link o negozio')}</span>
+            <input className="input" value={d.url || ''} onChange={(e) => set({ url: e.target.value })} placeholder={tr('dove comprarlo')} />
           </label>
         </div>
       )}
@@ -415,34 +416,34 @@ export function Editor({ item, isNew, banner, onSave, onAction, onDelete, onClos
       {!isNew && d.type === 'problema' && (
         <button type="button" className="btn primary wide advise-btn" onClick={() => act('advise')}>
           <Icon name="Lightbulb" size={18} />
-          {d.advice ? 'Rivedi le soluzioni dell’assistente' : 'Chiedi un’opinione all’assistente'}
+          {d.advice ? tr('Rivedi le soluzioni dell’assistente') : tr('Chiedi un’opinione all’assistente')}
         </button>
       )}
 
       {!isNew && (d.type === 'impegno' || (isHabit && (d.checklist || []).length > 0)) && d.status !== 'done' && (
         <button type="button" className="btn ghost wide" onClick={() => act('focus')}>
           <Icon name={isHabit ? 'Play' : 'Timer'} size={18} />
-          {isHabit ? 'Avvia la routine' : 'Concentrati su questo'}
+          {isHabit ? tr('Avvia la routine') : tr('Concentrati su questo')}
         </button>
       )}
 
-      <Field label="Foto" hint={d.type === 'problema' ? 'L’assistente guarda anche le foto quando gli chiedi un’opinione.' : null}>
+      <Field label={tr('Foto')} hint={d.type === 'problema' ? tr('L’assistente guarda anche le foto quando gli chiedi un’opinione.') : null}>
         <PhotoStrip ids={d.photos || []} onChange={(photos) => set({ photos })} />
       </Field>
 
       <label className="field">
-        <span className="field-label">Note</span>
-        <textarea className="input" rows={3} value={d.notes || ''} onChange={(e) => set({ notes: e.target.value })} placeholder="Dettagli, idee, cosa hai già provato…" />
+        <span className="field-label">{tr('Note')}</span>
+        <textarea className="input" rows={3} value={d.notes || ''} onChange={(e) => set({ notes: e.target.value })} placeholder={tr('Dettagli, idee, cosa hai già provato…')} />
       </label>
 
-      <Field label={isHabit ? 'Passi della routine' : 'Passi'} hint={isHabit && !(d.checklist || []).length ? 'Aggiungi dei passi e diventa una routine da seguire in ordine.' : null}>
+      <Field label={isHabit ? tr('Passi della routine') : tr('Passi')} hint={isHabit && !(d.checklist || []).length ? tr('Aggiungi dei passi e diventa una routine da seguire in ordine.') : null}>
         {(d.checklist || []).map((c) => (
           <div key={c.id} className={`step ${c.done ? 'done' : ''}`}>
             <button
               type="button"
               className="step-check"
               aria-pressed={c.done}
-              aria-label={c.done ? `Segna da fare: ${c.t}` : `Segna fatto: ${c.t}`}
+              aria-label={c.done ? tr('Segna da fare: {0}', c.t) : tr('Segna fatto: {0}', c.t)}
               onClick={() => {
                 sfx.tap();
                 set({ checklist: d.checklist.map((x) => (x.id === c.id ? { ...x, done: !x.done } : x)) });
@@ -451,7 +452,7 @@ export function Editor({ item, isNew, banner, onSave, onAction, onDelete, onClos
               <Icon name={c.done ? 'SquareCheck' : 'Square'} size={20} />
             </button>
             <span className="step-text">{c.t}</span>
-            <button type="button" className="icon-btn small" aria-label={`Togli: ${c.t}`} onClick={() => set({ checklist: d.checklist.filter((x) => x.id !== c.id) })}>
+            <button type="button" className="icon-btn small" aria-label={tr('Togli: {0}', c.t)} onClick={() => set({ checklist: d.checklist.filter((x) => x.id !== c.id) })}>
               <Icon name="X" size={16} />
             </button>
           </div>
@@ -467,29 +468,29 @@ export function Editor({ item, isNew, banner, onSave, onAction, onDelete, onClos
                 addStep();
               }
             }}
-            placeholder="Aggiungi un passo"
-            aria-label="Nuovo passo"
+            placeholder={tr('Aggiungi un passo')}
+            aria-label={tr('Nuovo passo')}
           />
-          <button type="button" className="btn ghost" onClick={addStep} aria-label="Aggiungi passo">
+          <button type="button" className="btn ghost" onClick={addStep} aria-label={tr('Aggiungi passo')}>
             <Icon name="Plus" size={18} />
           </button>
         </div>
         {cloudEnabled && !isHabit && (
           <button type="button" className={`btn ghost split-btn ${splitting ? 'busy' : ''}`} onClick={splitSteps} disabled={splitting}>
             <Icon name={splitting ? 'LoaderCircle' : 'Sparkles'} size={18} />
-            {splitting ? 'Gemini sta spacchettando…' : (d.checklist || []).length ? 'Altri passi con Gemini' : 'Spacchetta in passi con Gemini'}
+            {splitting ? tr('Gemini sta spacchettando…') : (d.checklist || []).length ? tr('Altri passi con Gemini') : tr('Spacchetta in passi con Gemini')}
           </button>
         )}
         {splitError && <p className="field-hint split-error">{splitError}</p>}
       </Field>
 
-      <Field label="Collegati" hint={isNew ? 'Potrai collegare altri elementi dopo aver salvato.' : null}>
+      <Field label={tr('Collegati')} hint={isNew ? tr('Potrai collegare altri elementi dopo aver salvato.') : null}>
         {linked.map((it) => (
           <div key={it.id} className="linked">
             <Icon name={TYPES[it.type]?.icon} size={18} />
             <span className="linked-title">{it.title}</span>
             <span className="linked-type">{TYPES[it.type]?.label}</span>
-            <button type="button" className="icon-btn small" aria-label={`Scollega: ${it.title}`} onClick={() => set({ links: d.links.filter((x) => x !== it.id) })}>
+            <button type="button" className="icon-btn small" aria-label={tr('Scollega: {0}', it.title)} onClick={() => set({ links: d.links.filter((x) => x !== it.id) })}>
               <Icon name="Unlink" size={16} />
             </button>
           </div>
@@ -497,13 +498,13 @@ export function Editor({ item, isNew, banner, onSave, onAction, onDelete, onClos
         {!isNew && (d.type === 'obiettivo' || d.type === 'problema') && (
           <button type="button" className="btn ghost wide" onClick={() => act('newLinked')}>
             <Icon name="Plus" size={18} />
-            {d.type === 'obiettivo' ? 'Aggiungi una tappa (impegno collegato)' : 'Aggiungi un impegno collegato'}
+            {d.type === 'obiettivo' ? tr('Aggiungi una tappa (impegno collegato)') : tr('Aggiungi un impegno collegato')}
           </button>
         )}
         {!isNew &&
           (linking ? (
             <div className="link-picker">
-              <input className="input" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Cerca un elemento da collegare" aria-label="Cerca elemento" autoFocus />
+              <input className="input" value={q} onChange={(e) => setQ(e.target.value)} placeholder={tr('Cerca un elemento da collegare')} aria-label={tr('Cerca elemento')} autoFocus />
               <div className="link-results">
                 {candidates.map((it) => (
                   <button
@@ -522,13 +523,13 @@ export function Editor({ item, isNew, banner, onSave, onAction, onDelete, onClos
                     <span className="linked-type">{TYPES[it.type]?.label}</span>
                   </button>
                 ))}
-                {!candidates.length && <span className="field-hint">Nessun elemento trovato.</span>}
+                {!candidates.length && <span className="field-hint">{tr('Nessun elemento trovato.')}</span>}
               </div>
             </div>
           ) : (
             <button type="button" className="btn ghost wide" onClick={() => setLinking(true)}>
               <Icon name="Link2" size={18} />
-              Collega a un altro elemento
+              {tr('Collega a un altro elemento')}
             </button>
           ))}
       </Field>

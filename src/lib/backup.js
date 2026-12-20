@@ -1,5 +1,6 @@
 // Backup completo di Opifex in un file JSON (elementi, aree, impostazioni, foto)
 // e ripristino dallo stesso file.
+import { tr } from './i18n.js';
 import { store } from './store.js';
 
 const KIND = 'opifex-backup';
@@ -7,7 +8,7 @@ const KIND = 'opifex-backup';
 const SKIP_SETTINGS = ['push', 'morning', 'lastBackup'];
 
 function fileName(today) {
-  return `opifex-backup-${today}.json`;
+  return tr('opifex-backup-{0}.json', today);
 }
 
 export async function exportBackup({ user, items, areas, settings, today }) {
@@ -29,7 +30,7 @@ export async function exportBackup({ user, items, areas, settings, today }) {
   // Sull'iPhone il foglio di condivisione permette "Salva in File".
   const file = typeof File !== 'undefined' ? new File([blob], name, { type: 'application/json' }) : null;
   if (file && navigator.canShare?.({ files: [file] }) && /iPhone|iPad|iPod/.test(navigator.userAgent)) {
-    await navigator.share({ files: [file], title: 'Backup di Opifex' });
+    await navigator.share({ files: [file], title: tr('Backup di Opifex') });
   } else {
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
@@ -48,11 +49,11 @@ export async function readBackupFile(file) {
   try {
     data = JSON.parse(await file.text());
   } catch {
-    throw new Error('Questo file non è un backup di Opifex (non riesco a leggerlo).');
+    throw new Error(tr('Questo file non è un backup di Opifex (non riesco a leggerlo).'));
   }
-  if (data?.kind !== KIND || !Array.isArray(data.items)) throw new Error('Questo file non è un backup di Opifex.');
+  if (data?.kind !== KIND || !Array.isArray(data.items)) throw new Error(tr('Questo file non è un backup di Opifex.'));
   return {
-    date: data.date || (data.exportedAt || '').slice(0, 10) || 'data sconosciuta',
+    date: data.date || (data.exportedAt || '').slice(0, 10) || tr('data sconosciuta'),
     items: data.items.filter((it) => it && typeof it.id === 'string'),
     areas: Array.isArray(data.areas) ? data.areas.filter((a) => a && typeof a.id === 'string') : [],
     settings: data.settings && typeof data.settings === 'object' ? data.settings : {},

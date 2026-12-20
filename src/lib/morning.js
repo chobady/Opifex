@@ -1,4 +1,5 @@
 // Riepilogo del mattino: i fatti della giornata e un testo di riserva se Gemini non risponde.
+import { tr } from './i18n.js';
 import { stageStats, upcoming, habitScheduled, isDone, sortItems } from './model.js';
 
 export function morningFacts(items, today) {
@@ -19,10 +20,10 @@ export function morningFacts(items, today) {
 }
 
 export function fallbackMorning(f) {
-  if (!f.total && !f.habits.length) return 'Giornata libera: nessun impegno in programma. Buon momento per un obiettivo.';
-  const parts = [`Oggi hai ${f.total} ${f.total === 1 ? 'impegno' : 'impegni'}`];
-  if (f.critical.length) parts[0] += `, ${f.critical.length} ${f.critical.length === 1 ? 'critico' : 'critici'}: ${f.critical[0]}`;
-  if (f.timed.length) parts.push(`Primo appuntamento: ${f.timed[0]}`);
-  if (f.habits.length) parts.push(`${f.habits.length} abitudini da fare`);
+  if (!f.total && !f.habits.length) return tr('Giornata libera: nessun impegno in programma. Buon momento per un obiettivo.');
+  const parts = [tr('Oggi hai {0} {1}', f.total, f.total === 1 ? tr('impegno') : tr('impegni'))];
+  if (f.critical.length) parts[0] += `, ${f.critical.length} ${f.critical.length === 1 ? tr('critico') : tr('critici')}: ${f.critical[0]}`;
+  if (f.timed.length) parts.push(tr('Primo appuntamento: {0}', f.timed[0]));
+  if (f.habits.length) parts.push(tr('{0} abitudini da fare', f.habits.length));
   return parts.join('. ') + '.';
 }

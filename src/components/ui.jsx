@@ -1,3 +1,4 @@
+import { tr } from '../lib/i18n.js';
 import { useEffect } from 'react';
 import { Icon } from '../lib/icons.jsx';
 import { sfx } from '../lib/sound.js';
@@ -23,7 +24,7 @@ export function Sheet({ title, onClose, children, footer, kicker }) {
             {kicker && <span className="kicker">{kicker}</span>}
             <h2>{title}</h2>
           </div>
-          <button className="icon-btn" aria-label="Chiudi" onClick={onClose}>
+          <button className="icon-btn" aria-label={tr('Chiudi')} onClick={onClose}>
             <Icon name="X" />
           </button>
         </header>

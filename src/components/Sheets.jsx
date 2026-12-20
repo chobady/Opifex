@@ -1,3 +1,4 @@
+import { tr, LANG, setLang } from '../lib/i18n.js';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { CAL_COLORS } from '../lib/calendars.js';
 import { pingAssistant } from '../lib/ai.js';
@@ -17,21 +18,21 @@ export function Proposals({ drafts, onEdit, onDiscard, onSaveAll, onClose }) {
   return (
     <Sheet
       title={`${drafts.length} proposte`}
-      kicker="Assistente"
+      kicker={tr('Assistente')}
       onClose={onClose}
       footer={
         <>
           <button className="btn ghost" onClick={onClose}>
-            Annulla
+            {tr('Annulla')}
           </button>
           <span className="grow" />
           <button className="btn primary" onClick={onSaveAll} disabled={!drafts.length}>
-            Salva tutto
+            {tr('Salva tutto')}
           </button>
         </>
       }
     >
-      <p className="sheet-intro">Ho trovato più cose nel tuo pensiero. Tocca una riga per sistemarla prima di salvare.</p>
+      <p className="sheet-intro">{tr('Ho trovato più cose nel tuo pensiero. Tocca una riga per sistemarla prima di salvare.')}</p>
       {drafts.map((it, i) => (
         <div key={it.id} className={`row p-${it.priority}`}>
           <span className="type-badge">
@@ -41,7 +42,7 @@ export function Proposals({ drafts, onEdit, onDiscard, onSaveAll, onClose }) {
             <span className="row-title">{it.title}</span>
             <ItemMeta item={it} showType />
           </button>
-          <button className="icon-btn small" aria-label={`Scarta: ${it.title}`} onClick={() => onDiscard(i)}>
+          <button className="icon-btn small" aria-label={tr('Scarta: {0}', it.title)} onClick={() => onDiscard(i)}>
             <Icon name="X" size={16} />
           </button>
         </div>
@@ -56,14 +57,14 @@ export function SearchSheet({ onClose }) {
   const [q, setQ] = useState('');
   const results = useMemo(() => (q.trim() ? sortItems(items.filter((it) => it.type !== 'diario' && matches(it, q))).slice(0, 60) : []), [items, q]);
   return (
-    <Sheet title="Cerca" onClose={onClose}>
-      <input className="input" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Cerca in tutto Opifex" aria-label="Cerca" autoFocus />
+    <Sheet title={tr('Cerca')} onClose={onClose}>
+      <input className="input" value={q} onChange={(e) => setQ(e.target.value)} placeholder={tr('Cerca in tutto Opifex')} aria-label={tr('Cerca')} autoFocus />
       <div className="list">
         {results.map((it) => (
           <ItemRow key={it.id} item={it} showType />
         ))}
       </div>
-      {q.trim() && !results.length && <Empty icon="Search" title="Nessun risultato" text="Prova con un'altra parola." />}
+      {q.trim() && !results.length && <Empty icon="Search" title={tr('Nessun risultato')} text={tr('Prova con un\'altra parola.')} />}
     </Sheet>
   );
 }
@@ -73,9 +74,9 @@ function CopyLine({ label, value }) {
   async function copy() {
     try {
       await navigator.clipboard.writeText(value);
-      actions.toast('Copiato.');
+      actions.toast(tr('Copiato.'));
     } catch {
-      actions.toast('Non sono riuscito a copiare: selezionalo a mano.');
+      actions.toast(tr('Non sono riuscito a copiare: selezionalo a mano.'));
     }
   }
   return (
@@ -83,7 +84,7 @@ function CopyLine({ label, value }) {
       <span className="field-label sub">{label}</span>
       <div className="copy-row">
         <code>{value}</code>
-        <button type="button" className="icon-btn boxed" aria-label={`Copia: ${label}`} onClick={copy}>
+        <button type="button" className="icon-btn boxed" aria-label={tr('Copia: {0}', label)} onClick={copy}>
           <Icon name="Copy" size={18} />
         </button>
       </div>
@@ -121,24 +122,24 @@ export function BoughtSheet({ item, onClose }) {
     const where = (item.url || '').trim();
     if (where && !/^https?:/i.test(where)) q.set('dove', where);
     window.open(`${url}/?${q}`, '_blank', 'noopener');
-    actions.toast('Comprato. Conferma la spesa in Salvadanaio.');
+    actions.toast(tr('Comprato. Conferma la spesa in Salvadanaio.'));
   }
 
   return (
-    <Sheet title="Comprato" kicker={item.title} onClose={onClose}>
+    <Sheet title={tr('Comprato')} kicker={item.title} onClose={onClose}>
       <label className="field">
-        <span className="field-label">Quanto l’hai pagato? (facoltativo)</span>
-        <input className="input" value={paid} onChange={(e) => setPaid(e.target.value)} inputMode="decimal" placeholder="es. 24,90" autoFocus />
+        <span className="field-label">{tr('Quanto l’hai pagato? (facoltativo)')}</span>
+        <input className="input" value={paid} onChange={(e) => setPaid(e.target.value)} inputMode="decimal" placeholder={tr('es. 24,90')} autoFocus />
       </label>
       <button className="btn primary wide" onClick={confirm}>
         <Icon name="Check" size={18} />
-        Segna comprato
+        {tr('Segna comprato')}
       </button>
       <button className="btn ghost wide" onClick={toSalvadanaio}>
         <Icon name="Wallet" size={18} />
-        Comprato e registra in Salvadanaio
+        {tr('Comprato e registra in Salvadanaio')}
       </button>
-      <p className="field-hint">Salvadanaio si apre con la spesa già compilata: scegli la categoria e salva.</p>
+      <p className="field-hint">{tr('Salvadanaio si apre con la spesa già compilata: scegli la categoria e salva.')}</p>
     </Sheet>
   );
 }
@@ -150,18 +151,18 @@ export function AreaSheet({ area, onClose, onEditArea }) {
   return (
     <Sheet
       title={area.name}
-      kicker="Area"
+      kicker={tr('Area')}
       onClose={onClose}
       footer={
         <>
           <button className="btn ghost" onClick={() => onEditArea(area)}>
             <Icon name="Pencil" size={18} />
-            Modifica area
+            {tr('Modifica area')}
           </button>
           <span className="grow" />
           <button className="btn primary" onClick={() => actions.create({ area: area.id })}>
             <Icon name="Plus" size={18} />
-            Aggiungi
+            {tr('Aggiungi')}
           </button>
         </>
       }
@@ -171,7 +172,7 @@ export function AreaSheet({ area, onClose, onEditArea }) {
           <ItemRow key={it.id} item={it} showType showArea={false} />
         ))}
       </div>
-      {!open.length && <Empty icon={area.icon} title="Niente di aperto" text="In quest'area è tutto a posto." />}
+      {!open.length && <Empty icon={area.icon} title={tr('Niente di aperto')} text={tr('In quest\'area è tutto a posto.')} />}
     </Sheet>
   );
 }
@@ -190,7 +191,7 @@ export function AreaEditor({ area, onClose }) {
     const n = name.trim();
     if (!n) {
       sfx.error();
-      actions.toast('Dai un nome all’area.');
+      actions.toast(tr('Dai un nome all’area.'));
       return;
     }
     actions.saveArea({ id: area?.id || uid(), name: n, icon, order: area?.order ?? Date.now() });
@@ -200,7 +201,7 @@ export function AreaEditor({ area, onClose }) {
 
   return (
     <Sheet
-      title={isNew ? 'Nuova area' : 'Modifica area'}
+      title={isNew ? tr('Nuova area') : tr('Modifica area')}
       onClose={onClose}
       footer={
         <>
@@ -213,19 +214,19 @@ export function AreaEditor({ area, onClose }) {
                   onClose();
                 }}
               >
-                Conferma eliminazione
+                {tr('Conferma eliminazione')}
               </button>
             ) : (
-              <button className="btn ghost" aria-label="Elimina area" onClick={() => setConfirm(true)}>
+              <button className="btn ghost" aria-label={tr('Elimina area')} onClick={() => setConfirm(true)}>
                 <Icon name="Trash2" size={18} />
               </button>
             ))}
           <span className="grow" />
           <button className="btn ghost" onClick={onClose}>
-            Annulla
+            {tr('Annulla')}
           </button>
           <button className="btn primary" onClick={save}>
-            Salva
+            {tr('Salva')}
           </button>
         </>
       }
@@ -235,12 +236,12 @@ export function AreaEditor({ area, onClose }) {
           <Icon name={icon} size={30} />
         </span>
         <label className="field grow">
-          <span className="field-label">Nome</span>
-          <input className="input title-input" value={name} onChange={(e) => setName(e.target.value)} placeholder="es. Casa" autoFocus={isNew} />
+          <span className="field-label">{tr('Nome')}</span>
+          <input className="input title-input" value={name} onChange={(e) => setName(e.target.value)} placeholder={tr('es. Casa')} autoFocus={isNew} />
         </label>
       </div>
       {isNew && suggestions.length > 0 && (
-        <Field label="Idee veloci">
+        <Field label={tr('Idee veloci')}>
           <div className="chips">
             {suggestions.map((s) => (
               <button
@@ -260,7 +261,7 @@ export function AreaEditor({ area, onClose }) {
           </div>
         </Field>
       )}
-      {confirm && <p className="field-hint">Gli elementi di quest’area non vengono cancellati: restano senza area.</p>}
+      {confirm && <p className="field-hint">{tr('Gli elementi di quest’area non vengono cancellati: restano senza area.')}</p>}
       {ICON_GROUPS.map((g) => (
         <Field key={g.label} label={g.label}>
           <div className="icon-grid">
@@ -269,7 +270,7 @@ export function AreaEditor({ area, onClose }) {
                 key={n}
                 type="button"
                 className={`icon-pick ${icon === n ? 'on' : ''}`}
-                aria-label={`Icona ${n}`}
+                aria-label={tr('Icona {0}', n)}
                 aria-pressed={icon === n}
                 onClick={() => {
                   sfx.tap();
@@ -292,14 +293,14 @@ function MorningBox() {
   return (
     <section className="shortcut-box">
       <h3>
-        <Icon name="Sunrise" size={18} /> Riepilogo del mattino
+        <Icon name="Sunrise" size={18} />{tr(' Riepilogo del mattino')}
       </h3>
-      <p className="sheet-intro">Due frasi di Gemini su cosa ti aspetta oggi, in cima alla Home. Compare la prima volta che apri Opifex dopo quest’ora.</p>
+      <p className="sheet-intro">{tr('Due frasi di Gemini su cosa ti aspetta oggi, in cima alla Home. Compare la prima volta che apri Opifex dopo quest’ora.')}</p>
       <Chips
-        options={[{ id: 'off', label: 'No' }, ...['06:30', '07:00', '07:30', '08:00', '08:30'].map((t) => ({ id: t, label: t }))]}
+        options={[{ id: 'off', label: tr('No') }, ...['06:30', '07:00', '07:30', '08:00', '08:30'].map((t) => ({ id: t, label: t }))]}
         value={settings.morningOff ? 'off' : settings.morningAt || '07:00'}
         onChange={(v) => actions.saveSettings(v === 'off' ? { morningOff: true } : { morningOff: false, morningAt: v })}
-        label="Riepilogo del mattino"
+        label={tr('Riepilogo del mattino')}
       />
     </section>
   );
@@ -325,11 +326,11 @@ function PhoneBox() {
     return (
       <section className="shortcut-box">
         <h3>
-          <Icon name="Smartphone" size={18} /> App Android
+          <Icon name="Smartphone" size={18} />{tr(' App Android')}
         </h3>
-        <p className="sheet-intro">Su Android Opifex può mandarti i promemoria da solo, senza server: installa l’app (dal telefono Android apri il link e consenti l’installazione).</p>
+        <p className="sheet-intro">{tr('Su Android Opifex può mandarti i promemoria da solo, senza server: installa l’app (dal telefono Android apri il link e consenti l’installazione).')}</p>
         <a className="btn ghost" href={APK_URL}>
-          <Icon name="Download" size={18} /> Scarica l’APK
+          <Icon name="Download" size={18} />{tr(' Scarica l’APK')}
         </a>
       </section>
     );
@@ -338,63 +339,63 @@ function PhoneBox() {
     const p = await notifyPermission(true);
     setPerm(p);
     if (p === 'granted') actions.saveSettings({ notifyOff: false });
-    else setMsg('Android ha negato il permesso: attivalo da Impostazioni del telefono → App → Opifex → Notifiche.');
+    else setMsg(tr('Android ha negato il permesso: attivalo da Impostazioni del telefono → App → Opifex → Notifiche.'));
   }
   async function test() {
     setMsg('');
     try {
       await testReminder();
       sfx.done();
-      setMsg('Fra pochi secondi arriva una notifica di prova.');
+      setMsg(tr('Fra pochi secondi arriva una notifica di prova.'));
     } catch (e) {
-      setMsg(e.message || 'Prova non riuscita.');
+      setMsg(e.message || tr('Prova non riuscita.'));
     }
   }
 
   return (
     <section className="shortcut-box">
       <h3>
-        <Icon name="BellRing" size={18} /> Promemoria sul telefono
+        <Icon name="BellRing" size={18} />{tr(' Promemoria sul telefono')}
       </h3>
-      <p className="sheet-intro">Li programma il telefono stesso, anche ad app chiusa. Si aggiornano ogni volta che apri Opifex.</p>
+      <p className="sheet-intro">{tr('Li programma il telefono stesso, anche ad app chiusa. Si aggiornano ogni volta che apri Opifex.')}</p>
       {perm !== 'granted' ? (
         <button className="btn primary" onClick={enable}>
-          <Icon name="BellRing" size={18} /> Attiva le notifiche
+          <Icon name="BellRing" size={18} />{tr(' Attiva le notifiche')}
         </button>
       ) : (
         <>
-          <Chips options={[{ id: 'on', label: 'Attivi' }, { id: 'off', label: 'Spenti' }]} value={cfg.on ? 'on' : 'off'} onChange={(v) => actions.saveSettings({ notifyOff: v === 'off' })} label="Promemoria" />
+          <Chips options={[{ id: 'on', label: tr('Attivi') }, { id: 'off', label: tr('Spenti') }]} value={cfg.on ? 'on' : 'off'} onChange={(v) => actions.saveSettings({ notifyOff: v === 'off' })} label={tr('Promemoria')} />
           {cfg.on && (
             <>
-              <span className="field-label sub">Avvisami prima degli impegni con orario</span>
-              <Chips options={[15, 30, 60, 120].map((m) => ({ id: String(m), label: m < 60 ? `${m} min` : `${m / 60} h` }))} value={String(cfg.lead)} onChange={(v) => actions.saveSettings({ notifyLead: Number(v) })} label="Anticipo" />
-              <span className="field-label sub">Riepilogo della giornata</span>
+              <span className="field-label sub">{tr('Avvisami prima degli impegni con orario')}</span>
+              <Chips options={[15, 30, 60, 120].map((m) => ({ id: String(m), label: m < 60 ? `${m} min` : `${m / 60} h` }))} value={String(cfg.lead)} onChange={(v) => actions.saveSettings({ notifyLead: Number(v) })} label={tr('Anticipo')} />
+              <span className="field-label sub">{tr('Riepilogo della giornata')}</span>
               <Chips
-                options={[{ id: 'off', label: 'No' }, ...['07:00', '07:30', '08:00', '08:30', '09:00'].map((t) => ({ id: t, label: t }))]}
+                options={[{ id: 'off', label: tr('No') }, ...['07:00', '07:30', '08:00', '08:30', '09:00'].map((t) => ({ id: t, label: t }))]}
                 value={cfg.digest ? cfg.digestAt : 'off'}
                 onChange={(v) => actions.saveSettings(v === 'off' ? { notifyDigestOff: true } : { notifyDigestOff: false, notifyDigestAt: v })}
-                label="Riepilogo"
+                label={tr('Riepilogo')}
               />
-              <span className="field-label sub">Abitudini ancora da fare, la sera</span>
+              <span className="field-label sub">{tr('Abitudini ancora da fare, la sera')}</span>
               <Chips
-                options={[{ id: 'off', label: 'No' }, ...['20:00', '20:30', '21:00', '22:00'].map((t) => ({ id: t, label: t }))]}
+                options={[{ id: 'off', label: tr('No') }, ...['20:00', '20:30', '21:00', '22:00'].map((t) => ({ id: t, label: t }))]}
                 value={cfg.habitsAt || 'off'}
                 onChange={(v) => actions.saveSettings({ notifyHabitsAt: v })}
-                label="Abitudini"
+                label={tr('Abitudini')}
               />
             </>
           )}
           <div className="row-btns">
             <button className="btn ghost" onClick={test}>
-              <Icon name="Send" size={18} /> Prova
+              <Icon name="Send" size={18} />{tr(' Prova')}
             </button>
             {exact !== 'granted' && (
               <button className="btn ghost" onClick={() => openExactAlarmSettings().then((r) => setExact(r.exact_alarm)).catch(() => {})}>
-                <Icon name="AlarmClock" size={18} /> Orari precisi
+                <Icon name="AlarmClock" size={18} />{tr(' Orari precisi')}
               </button>
             )}
           </div>
-          {exact !== 'granted' && <p className="field-hint">Senza “Orari precisi” Android può ritardare gli avvisi di qualche minuto.</p>}
+          {exact !== 'granted' && <p className="field-hint">{tr('Senza “Orari precisi” Android può ritardare gli avvisi di qualche minuto.')}</p>}
         </>
       )}
       {msg && <p className="field-hint">{msg}</p>}
@@ -403,7 +404,7 @@ function PhoneBox() {
 }
 
 /* ---------- aggiornamento ---------- */
-const APP_VERSION = '0.9.0';
+const APP_VERSION = '1.0.0';
 
 function UpdateBox() {
   const native = isNative();
@@ -417,7 +418,7 @@ function UpdateBox() {
     sfx.tap();
     if (!native) {
       // Web: scarico di nuovo la pagina e i file dell'ultima versione pubblicata.
-      setState({ busy: true, msg: 'Ricarico l’ultima versione…', url: '' });
+      setState({ busy: true, msg: tr('Ricarico l’ultima versione…'), url: '' });
       try {
         const reg = await navigator.serviceWorker?.getRegistration();
         await reg?.update();
@@ -431,9 +432,9 @@ function UpdateBox() {
     setState({ busy: true, msg: '', url: '' });
     try {
       const last = await latestApk();
-      if (last.build > (apk?.build || 0) && last.url) setState({ busy: false, msg: `C’è l’app Android versione ${last.build} (tu hai la ${apk?.build || '?'}).`, url: last.url });
+      if (last.build > (apk?.build || 0) && last.url) setState({ busy: false, msg: tr('C’è l’app Android versione {0} (tu hai la {1}).', last.build, apk?.build || '?'), url: last.url });
       else {
-        setState({ busy: false, msg: 'L’app è già aggiornata. Ricarico i contenuti…', url: '' });
+        setState({ busy: false, msg: tr('L’app è già aggiornata. Ricarico i contenuti…'), url: '' });
         setTimeout(() => location.reload(), 900);
       }
     } catch (e) {
@@ -444,16 +445,16 @@ function UpdateBox() {
   return (
     <section className="update-box">
       <p className="version">
-        Opifex {APP_VERSION}
-        {native && apk ? ` · app Android ${apk.build}` : ''}
+        {tr('Opifex ')}{APP_VERSION}
+        {native && apk ? tr(' · app Android {0}', apk.build) : ''}
       </p>
       <button className="btn ghost" onClick={update} disabled={state.busy}>
-        <Icon name={state.busy ? 'LoaderCircle' : 'RefreshCw'} size={18} /> {native ? 'Cerca aggiornamenti' : 'Aggiorna l’app'}
+        <Icon name={state.busy ? 'LoaderCircle' : 'RefreshCw'} size={18} /> {native ? tr('Cerca aggiornamenti') : tr('Aggiorna l’app')}
       </button>
       {state.msg && <p className="field-hint">{state.msg}</p>}
       {state.url && (
         <a className="btn primary" href={state.url}>
-          <Icon name="Download" size={18} /> Scarica e installa
+          <Icon name="Download" size={18} />{tr(' Scarica e installa')}
         </a>
       )}
     </section>
@@ -478,11 +479,11 @@ function BackupBox() {
       const r = await exportBackup(app);
       actions.saveSettings({ lastBackup: today });
       sfx.done();
-      setMsg(`Backup pronto: ${r.items} elementi, ${r.photos} foto. Salvalo in File o su iCloud Drive.`);
+      setMsg(tr('Backup pronto: {0} elementi, {1} foto. Salvalo in File o su iCloud Drive.', r.items, r.photos));
     } catch (e) {
       if (e?.name !== 'AbortError') {
         sfx.error();
-        setMsg(e.message || 'Non sono riuscito a creare il backup.');
+        setMsg(e.message || tr('Non sono riuscito a creare il backup.'));
       }
     } finally {
       setBusy('');
@@ -505,11 +506,11 @@ function BackupBox() {
     try {
       const r = await importBackup(app, pending);
       sfx.ring();
-      setMsg(`Ripristinati ${r.items} elementi, ${r.areas} aree e ${r.photos} foto.`);
+      setMsg(tr('Ripristinati {0} elementi, {1} aree e {2} foto.', r.items, r.areas, r.photos));
       setPending(null);
     } catch (err) {
       sfx.error();
-      setMsg(err.message || 'Ripristino non riuscito.');
+      setMsg(err.message || tr('Ripristino non riuscito.'));
     } finally {
       setBusy('');
     }
@@ -518,35 +519,35 @@ function BackupBox() {
   return (
     <section className="shortcut-box">
       <h3>
-        <Icon name="HardDriveDownload" size={18} /> Backup
+        <Icon name="HardDriveDownload" size={18} />{tr(' Backup')}
       </h3>
       <p className="sheet-intro">
-        Un file con tutto: impegni, aree, impostazioni e foto. Tienine uno recente in File o su iCloud Drive.{' '}
-        <strong className={age == null || age > 30 ? 'warn' : ''}>{last ? (age === 0 ? 'Ultimo backup: oggi.' : `Ultimo backup: ${age} ${age === 1 ? 'giorno' : 'giorni'} fa.`) : 'Non hai ancora fatto un backup.'}</strong>
+        {tr('Un file con tutto: impegni, aree, impostazioni e foto. Tienine uno recente in File o su iCloud Drive.')}{' '}
+        <strong className={age == null || age > 30 ? 'warn' : ''}>{last ? (age === 0 ? tr('Ultimo backup: oggi.') : tr('Ultimo backup: {0} {1} fa.', age, age === 1 ? tr('giorno') : tr('giorni'))) : tr('Non hai ancora fatto un backup.')}</strong>
       </p>
       <div className="row-btns">
         <button className="btn primary" disabled={!!busy} onClick={save}>
           <Icon name={busy === 'export' ? 'LoaderCircle' : 'Download'} size={18} />
-          Scarica backup
+          {tr('Scarica backup')}
         </button>
         <button className="btn ghost" disabled={!!busy} onClick={() => fileRef.current?.click()}>
           <Icon name="Upload" size={18} />
-          Ripristina
+          {tr('Ripristina')}
         </button>
         <input ref={fileRef} type="file" accept="application/json,.json" hidden onChange={pick} />
       </div>
       {pending && (
         <div className="confirm-box">
           <p>
-            Backup del {pending.date}: {pending.items.length} elementi, {pending.areas.length} aree, {Object.keys(pending.photos).length} foto. Gli elementi con lo stesso codice vengono sovrascritti, gli altri restano.
+            {tr('Backup del ')}{pending.date}: {pending.items.length}{tr(' elementi, ')}{pending.areas.length}{tr(' aree, ')}{Object.keys(pending.photos).length}{tr(' foto. Gli elementi con lo stesso codice vengono sovrascritti, gli altri restano.')}
           </p>
           <div className="row-btns">
             <button className="btn primary" disabled={!!busy} onClick={restore}>
               <Icon name={busy === 'import' ? 'LoaderCircle' : 'RotateCcw'} size={18} />
-              Ripristina ora
+              {tr('Ripristina ora')}
             </button>
             <button className="btn ghost" disabled={!!busy} onClick={() => setPending(null)}>
-              Annulla
+              {tr('Annulla')}
             </button>
           </div>
         </div>
@@ -564,20 +565,20 @@ function AssistantBox() {
     try {
       const r = await pingAssistant();
       sfx.done();
-      setState({ ok: true, text: `Funziona. Modello in uso: ${r.model || 'Gemini'}.` });
+      setState({ ok: true, text: tr('Funziona. Modello in uso: {0}.', r.model || tr('Gemini')) });
     } catch (e) {
       sfx.error();
-      setState({ ok: false, text: e.message || 'Errore sconosciuto.' });
+      setState({ ok: false, text: e.message || tr('Errore sconosciuto.') });
     }
   }
   return (
     <section className="shortcut-box">
       <h3>
-        <Icon name="Sparkles" size={18} /> Assistente (Gemini)
+        <Icon name="Sparkles" size={18} />{tr(' Assistente (Gemini)')}
       </h3>
       <button className="btn ghost" disabled={state?.busy} onClick={test}>
         <Icon name={state?.busy ? 'LoaderCircle' : 'Zap'} size={18} className={state?.busy ? 'spin' : ''} />
-        Prova l’assistente
+        {tr('Prova l’assistente')}
       </button>
       {state?.text && <p className={`field-hint ${state.ok ? '' : 'error-text'}`}>{state.text}</p>}
     </section>
@@ -595,21 +596,21 @@ function CalendarsBox() {
     const u = url.trim();
     if (!/^(webcals?|https):\/\//i.test(u)) {
       sfx.error();
-      actions.toast('Incolla il link pubblico del calendario (inizia con webcal:// o https://).');
+      actions.toast(tr('Incolla il link pubblico del calendario (inizia con webcal:// o https://).'));
       return;
     }
     sfx.done();
-    save([...cals, { id: uid(), name: name.trim() || `Calendario ${cals.length + 1}`, url: u, color: CAL_COLORS[cals.length % CAL_COLORS.length], on: true }]);
+    save([...cals, { id: uid(), name: name.trim() || tr('Calendario {0}', cals.length + 1), url: u, color: CAL_COLORS[cals.length % CAL_COLORS.length], on: true }]);
     setName('');
     setUrl('');
   }
   return (
     <section className="shortcut-box">
       <h3>
-        <Icon name="CalendarDays" size={18} /> Calendari Apple
+        <Icon name="CalendarDays" size={18} />{tr(' Calendari Apple')}
       </h3>
-      <p className="sheet-intro">I tuoi eventi di iCloud compaiono nel Calendario di Opifex, in sola lettura e con il loro colore.</p>
-      {!cloudEnabled && <p className="field-hint">Servono il login e il cloud.</p>}
+      <p className="sheet-intro">{tr('I tuoi eventi di iCloud compaiono nel Calendario di Opifex, in sola lettura e con il loro colore.')}</p>
+      {!cloudEnabled && <p className="field-hint">{tr('Servono il login e il cloud.')}</p>}
       {cals.map((c) => (
         <div key={c.id} className="cal-line" style={{ '--cc': c.color }}>
           <i />
@@ -619,25 +620,25 @@ function CalendarsBox() {
             aria-pressed={c.on !== false}
             onClick={() => save(cals.map((x) => (x.id === c.id ? { ...x, on: x.on === false } : x)))}
           >
-            {c.on !== false ? 'Visibile' : 'Nascosto'}
+            {c.on !== false ? tr('Visibile') : tr('Nascosto')}
           </button>
-          <button className="icon-btn small" aria-label={`Togli ${c.name}`} onClick={() => (sfx.remove(), save(cals.filter((x) => x.id !== c.id)))}>
+          <button className="icon-btn small" aria-label={tr('Togli {0}', c.name)} onClick={() => (sfx.remove(), save(cals.filter((x) => x.id !== c.id)))}>
             <Icon name="Trash2" size={16} />
           </button>
         </div>
       ))}
       <div className="when-grid">
-        <input className="input" value={name} onChange={(e) => setName(e.target.value)} placeholder="Nome (es. Lavoro)" aria-label="Nome del calendario" />
-        <input className="input" value={url} onChange={(e) => setUrl(e.target.value)} placeholder="webcal://p…icloud.com/…" aria-label="Link del calendario" />
+        <input className="input" value={name} onChange={(e) => setName(e.target.value)} placeholder={tr('Nome (es. Lavoro)')} aria-label={tr('Nome del calendario')} />
+        <input className="input" value={url} onChange={(e) => setUrl(e.target.value)} placeholder={tr('webcal://p…icloud.com/…')} aria-label={tr('Link del calendario')} />
       </div>
       <button className="btn ghost" onClick={add}>
         <Icon name="Plus" size={18} />
-        Aggiungi calendario
+        {tr('Aggiungi calendario')}
       </button>
       <ol className="solution-steps">
-        <li>Sull’iPhone apri Calendario → Calendari in basso → tocca la (i) accanto al calendario.</li>
-        <li>Attiva “Calendario pubblico”, tocca “Condividi link…” → Copia, e incollalo qui sopra. Ripeti per ogni calendario.</li>
-        <li>Chi ha il link può vedere gli eventi di quel calendario: tienilo per te.</li>
+        <li>{tr('Sull’iPhone apri Calendario → Calendari in basso → tocca la (i) accanto al calendario.')}</li>
+        <li>{tr('Attiva “Calendario pubblico”, tocca “Condividi link…” → Copia, e incollalo qui sopra. Ripeti per ogni calendario.')}</li>
+        <li>{tr('Chi ha il link può vedere gli eventi di quel calendario: tienilo per te.')}</li>
       </ol>
     </section>
   );
@@ -651,28 +652,28 @@ function WidgetBox() {
       const code = (await (await fetch('/opifex-widget.js', { cache: 'no-store' })).text()).replace('__SITE__', window.location.origin);
       await navigator.clipboard.writeText(code);
       sfx.done();
-      actions.toast('Script copiato: incollalo in Scriptable.');
+      actions.toast(tr('Script copiato: incollalo in Scriptable.'));
     } catch {
       sfx.error();
-      actions.toast('Non sono riuscito a copiarlo.');
+      actions.toast(tr('Non sono riuscito a copiarlo.'));
     }
   }
   return (
     <section className="shortcut-box">
       <h3>
-        <Icon name="LayoutGrid" size={18} /> Widget (iPhone e Mac)
+        <Icon name="LayoutGrid" size={18} />{tr(' Widget (iPhone e Mac)')}
       </h3>
       <ol className="solution-steps">
-        <li>Installa l’app gratuita Scriptable dall’App Store.</li>
+        <li>{tr('Installa l’app gratuita Scriptable dall’App Store.')}</li>
         <li>
-          Tocca qui sotto “Copia lo script”, poi in Scriptable tocca + , incolla e chiama lo script “Opifex”.
+          {tr('Tocca qui sotto “Copia lo script”, poi in Scriptable tocca + , incolla e chiama lo script “Opifex”.')}
         </li>
-        <li>Sulla Home tieni premuto → + → Scriptable → scegli la misura → aggiungi. Poi tieni premuto il widget → Modifica widget: Script = Opifex, Parametro = il tuo CAPTURE_TOKEN.</li>
-        <li>Sul Mac (macOS Sonoma o successivo, stesso account Apple): clic destro sulla scrivania → Modifica widget → cerca Scriptable tra i widget dell’iPhone.</li>
+        <li>{tr('Sulla Home tieni premuto → + → Scriptable → scegli la misura → aggiungi. Poi tieni premuto il widget → Modifica widget: Script = Opifex, Parametro = il tuo CAPTURE_TOKEN.')}</li>
+        <li>{tr('Sul Mac (macOS Sonoma o successivo, stesso account Apple): clic destro sulla scrivania → Modifica widget → cerca Scriptable tra i widget dell’iPhone.')}</li>
       </ol>
       <button className="btn primary" onClick={copyScript}>
         <Icon name="Copy" size={18} />
-        Copia lo script
+        {tr('Copia lo script')}
       </button>
     </section>
   );
@@ -682,14 +683,14 @@ function ContactsBox() {
   return (
     <section className="shortcut-box">
       <h3>
-        <Icon name="Users" size={18} /> Persone dai contatti
+        <Icon name="Users" size={18} />{tr(' Persone dai contatti')}
       </h3>
-      <p className="sheet-intro">Un Comando rapido che ti fa scegliere un contatto della rubrica e lo aggiunge alle Persone di Opifex.</p>
-      <CopyLine label="Indirizzo da usare nel comando" value={`${window.location.origin}/api/person`} />
+      <p className="sheet-intro">{tr('Un Comando rapido che ti fa scegliere un contatto della rubrica e lo aggiunge alle Persone di Opifex.')}</p>
+      <CopyLine label={tr('Indirizzo da usare nel comando')} value={`${window.location.origin}/api/person`} />
       <ol className="solution-steps">
-        <li>Nuovo comando → azione “Seleziona contatto”.</li>
-        <li>“Ottieni contenuto di URL”: indirizzo qui sopra, metodo POST, corpo JSON con: name = Contatto › Nome, phone = Contatto › Numeri di telefono, email = Contatto › Indirizzi email, token = il tuo CAPTURE_TOKEN.</li>
-        <li>“Mostra notifica” con il risultato. Chiamalo “Persona in Opifex”.</li>
+        <li>{tr('Nuovo comando → azione “Seleziona contatto”.')}</li>
+        <li>{tr('“Ottieni contenuto di URL”: indirizzo qui sopra, metodo POST, corpo JSON con: name = Contatto › Nome, phone = Contatto › Numeri di telefono, email = Contatto › Indirizzi email, token = il tuo CAPTURE_TOKEN.')}</li>
+        <li>{tr('“Mostra notifica” con il risultato. Chiamalo “Persona in Opifex”.')}</li>
       </ol>
     </section>
   );
@@ -697,21 +698,50 @@ function ContactsBox() {
 
 /* ---------- temi ---------- */
 const THEMES = [
-  { id: 'neon', label: 'Neon', c: '#3dd6ff' },
-  { id: 'terminale', label: 'Terminale', c: '#39ff88' },
-  { id: 'glaciale', label: 'Glaciale', c: '#8ab4ff' },
-  { id: 'aurora', label: 'Aurora', c: '#2ff5d8' },
-  { id: 'solare', label: 'Solare', c: '#ffd84d' },
+  { id: 'neon', label: tr('Neon'), c: '#3dd6ff' },
+  { id: 'terminale', label: tr('Terminale'), c: '#39ff88' },
+  { id: 'glaciale', label: tr('Glaciale'), c: '#8ab4ff' },
+  { id: 'aurora', label: tr('Aurora'), c: '#2ff5d8' },
+  { id: 'solare', label: tr('Solare'), c: '#ffd84d' },
 ];
+function LanguageBox() {
+  const { actions } = useApp();
+  function choose(lang) {
+    if (lang === LANG) return;
+    sfx.tap();
+    setLang(lang);
+    // salvata anche nell'account, cosi' vale su tutti i tuoi dispositivi
+    Promise.resolve(actions.saveSettings({ lang }))
+      .catch(() => {})
+      .finally(() => setTimeout(() => location.reload(), 250));
+  }
+  return (
+    <section className="shortcut-box">
+      <h3>
+        <Icon name="Languages" size={18} /> Lingua · Language
+      </h3>
+      <Chips
+        options={[
+          { id: 'it', label: 'Italiano' },
+          { id: 'en', label: 'English' },
+        ]}
+        value={LANG}
+        onChange={choose}
+        label="Lingua · Language"
+      />
+    </section>
+  );
+}
+
 function ThemeBox() {
   const { settings, actions } = useApp();
   const cur = settings.theme || 'neon';
   return (
     <section className="shortcut-box">
       <h3>
-        <Icon name="Palette" size={18} /> Tema
+        <Icon name="Palette" size={18} />{tr(' Tema')}
       </h3>
-      <div className="themes" role="radiogroup" aria-label="Tema">
+      <div className="themes" role="radiogroup" aria-label={tr('Tema')}>
         {THEMES.map((t) => (
           <button
             key={t.id}
@@ -730,7 +760,7 @@ function ThemeBox() {
           </button>
         ))}
       </div>
-      <p className="field-hint">Cambia il colore guida (e quello degli impegni normali). Critico e importante restano magenta e ambra.</p>
+      <p className="field-hint">{tr('Cambia il colore guida (e quello degli impegni normali). Critico e importante restano magenta e ambra.')}</p>
     </section>
   );
 }
@@ -741,7 +771,9 @@ export function SettingsSheet({ onClose }) {
   const [sound, setSound] = useState(soundEnabled());
   const [sal, setSal] = useState(settings.salvadanaioUrl || '');
   return (
-    <Sheet title="Impostazioni" onClose={onClose}>
+    <Sheet title={tr('Impostazioni')} onClose={onClose}>
+      <LanguageBox />
+
       <button
         className="setting"
         aria-pressed={sound}
@@ -752,8 +784,8 @@ export function SettingsSheet({ onClose }) {
       >
         <Icon name={sound ? 'Volume2' : 'VolumeX'} size={20} />
         <span className="setting-text">
-          <strong>Suoni</strong>
-          <span>{sound ? 'Attivi' : 'Disattivati'}</span>
+          <strong>{tr('Suoni')}</strong>
+          <span>{sound ? tr('Attivi') : tr('Disattivati')}</span>
         </span>
         <span className={`switch ${sound ? 'on' : ''}`} />
       </button>
@@ -761,11 +793,11 @@ export function SettingsSheet({ onClose }) {
       <div className="setting static">
         <Icon name={cloudEnabled ? 'Cloud' : 'HardDrive'} size={20} />
         <span className="setting-text">
-          <strong>{cloudEnabled ? 'Sincronizzazione attiva' : 'Modalità locale'}</strong>
+          <strong>{cloudEnabled ? tr('Sincronizzazione attiva') : tr('Modalità locale')}</strong>
           <span>
             {cloudEnabled
-              ? `Accesso come ${user.email}. I dati si aggiornano su tutti i tuoi dispositivi.`
-              : 'I dati restano solo su questo dispositivo finché non colleghi Firebase (vedi README).'}
+              ? tr('Accesso come {0}. I dati si aggiornano su tutti i tuoi dispositivi.', user.email)
+              : tr('I dati restano solo su questo dispositivo finché non colleghi Firebase (vedi README).')}
           </span>
         </span>
       </div>
@@ -773,7 +805,7 @@ export function SettingsSheet({ onClose }) {
       <label className="setting static">
         <Icon name="Wallet" size={20} />
         <span className="setting-text">
-          <strong>Indirizzo di Salvadanaio</strong>
+          <strong>{tr('Indirizzo di Salvadanaio')}</strong>
           <input
             className="input"
             type="url"
@@ -781,26 +813,26 @@ export function SettingsSheet({ onClose }) {
             onChange={(e) => setSal(e.target.value)}
             onBlur={() => actions.saveSettings({ salvadanaioUrl: sal.trim() })}
             placeholder={SALVADANAIO_URL}
-            aria-label="Indirizzo di Salvadanaio"
+            aria-label={tr('Indirizzo di Salvadanaio')}
           />
         </span>
       </label>
 
       <section className="shortcut-box">
         <h3>
-          <Icon name="Mic" size={18} /> Comandi Rapidi (dettatura)
+          <Icon name="Mic" size={18} />{tr(' Comandi Rapidi (dettatura)')}
         </h3>
         <p className="sheet-intro">
-          Un pulsante sulla Home dell’iPhone: lo tocchi, detti, e Opifex fa ordinare il pensiero a Gemini e lo salva da solo. Funziona anche sull’Apple Watch.
+          {tr('Un pulsante sulla Home dell’iPhone: lo tocchi, detti, e Opifex fa ordinare il pensiero a Gemini e lo salva da solo. Funziona anche sull’Apple Watch.')}
         </p>
-        <CopyLine label="Indirizzo da usare nel comando" value={`${window.location.origin}/api/capture`} />
-        {user?.uid && <CopyLine label="Il tuo codice utente (va in OWNER_UID su Vercel)" value={user.uid} />}
+        <CopyLine label={tr('Indirizzo da usare nel comando')} value={`${window.location.origin}/api/capture`} />
+        {user?.uid && <CopyLine label={tr('Il tuo codice utente (va in OWNER_UID su Vercel)')} value={user.uid} />}
         <ol className="solution-steps">
-          <li>Su Vercel aggiungi le variabili CAPTURE_TOKEN (un codice segreto che inventi), OWNER_UID (quello qui sopra) e FIREBASE_SERVICE_ACCOUNT (la chiave di servizio di Firebase), poi Redeploy.</li>
-          <li>Nell’app Comandi crea un comando nuovo con l’azione “Detta testo” (lingua italiana).</li>
-          <li>Aggiungi “Ottieni contenuto di URL”: indirizzo qui sopra, metodo POST, corpo JSON con due campi di testo: text = il testo dettato, token = il tuo CAPTURE_TOKEN.</li>
-          <li>Aggiungi “Mostra notifica” con il risultato dell’azione precedente.</li>
-          <li>Chiama il comando “Opifex”, tocca i tre puntini in alto e scegli “Aggiungi alla schermata Home”.</li>
+          <li>{tr('Su Vercel aggiungi le variabili CAPTURE_TOKEN (un codice segreto che inventi), OWNER_UID (quello qui sopra) e FIREBASE_SERVICE_ACCOUNT (la chiave di servizio di Firebase), poi Redeploy.')}</li>
+          <li>{tr('Nell’app Comandi crea un comando nuovo con l’azione “Detta testo” (lingua italiana).')}</li>
+          <li>{tr('Aggiungi “Ottieni contenuto di URL”: indirizzo qui sopra, metodo POST, corpo JSON con due campi di testo: text = il testo dettato, token = il tuo CAPTURE_TOKEN.')}</li>
+          <li>{tr('Aggiungi “Mostra notifica” con il risultato dell’azione precedente.')}</li>
+          <li>{tr('Chiama il comando “Opifex”, tocca i tre puntini in alto e scegli “Aggiungi alla schermata Home”.')}</li>
         </ol>
       </section>
 
@@ -824,8 +856,8 @@ export function SettingsSheet({ onClose }) {
         <button className="setting" onClick={() => logout()}>
           <Icon name="LogOut" size={20} />
           <span className="setting-text">
-            <strong>Esci</strong>
-            <span>Chiude la sessione su questo dispositivo.</span>
+            <strong>{tr('Esci')}</strong>
+            <span>{tr('Chiude la sessione su questo dispositivo.')}</span>
           </span>
         </button>
       )}

@@ -1,3 +1,4 @@
+import { tr } from '../lib/i18n.js';
 import { useMemo, useState } from 'react';
 import { Icon } from '../lib/icons.jsx';
 import { useApp } from '../lib/ctx.js';
@@ -29,17 +30,17 @@ function BehindRow({ item }) {
     try {
       const drafts = await planSolution({
         item,
-        solution: { title: 'Spezzare in passi piccoli e concreti', why: `È rimasto indietro (rimandato ${item.slips || 0} volte): va diviso in azioni brevi da fare una alla volta.`, steps: [] },
+        solution: { title: tr('Spezzare in passi piccoli e concreti'), why: tr('È rimasto indietro (rimandato {0} volte): va diviso in azioni brevi da fare una alla volta.', item.slips || 0), steps: [] },
         areas,
         items,
       });
-      if (!drafts.length) throw new Error('Non sono riuscito a spezzarlo. Riprova.');
+      if (!drafts.length) throw new Error(tr('Non sono riuscito a spezzarlo. Riprova.'));
       // L'originale diventa un obiettivo: i passi nuovi sono le sue tappe e il progresso si calcola da solo.
       actions.save({ ...item, type: 'obiettivo', when: { kind: 'none', date: null, time: null }, recur: '', status: 'todo' });
-      actions.propose(drafts, { linkTo: item.id, banner: `Passi per: ${item.title}. Controlla e salva.` });
+      actions.propose(drafts, { linkTo: item.id, banner: tr('Passi per: {0}. Controlla e salva.', item.title) });
     } catch (e) {
       sfx.error();
-      actions.toast(e.message || 'Qualcosa è andato storto.');
+      actions.toast(e.message || tr('Qualcosa è andato storto.'));
     } finally {
       setBusy(false);
     }
@@ -50,26 +51,26 @@ function BehindRow({ item }) {
       <button className="behind-main" onClick={() => actions.edit(item)}>
         <strong>{item.title}</strong>
         <span className="behind-meta">
-          {late === 1 ? 'da ieri' : `da ${late} giorni`}
-          {item.slips > 0 && ` · rimandato ${item.slips} ${item.slips === 1 ? 'volta' : 'volte'}`}
+          {late === 1 ? tr('da ieri') : tr('da {0} giorni', late)}
+          {item.slips > 0 && tr(' · rimandato {0} {1}', item.slips, item.slips === 1 ? tr('volta') : tr('volte'))}
           {' · '}
           {PRIORITY[item.priority]?.label}
         </span>
       </button>
       <div className="behind-actions">
         <button className="chip" onClick={() => move(today)}>
-          Oggi
+          {tr('Oggi')}
         </button>
         <button className="chip" onClick={() => move(addDays(today, 1))}>
-          Domani
+          {tr('Domani')}
         </button>
         <button className="chip" onClick={() => setPick((v) => !v)} aria-expanded={pick}>
           <Icon name="CalendarDays" size={14} />
-          Data
+          {tr('Data')}
         </button>
         <button className={`chip ${item.slips >= 2 ? 'hot' : ''}`} disabled={busy} onClick={split}>
           <Icon name={busy ? 'LoaderCircle' : 'Scissors'} size={14} className={busy ? 'spin' : ''} />
-          Spezza
+          {tr('Spezza')}
         </button>
         <button
           className="chip"
@@ -79,13 +80,13 @@ function BehindRow({ item }) {
           }}
         >
           <Icon name="Hourglass" size={14} />
-          Forse
+          {tr('Forse')}
         </button>
-        <button className="chip danger" onClick={() => actions.remove(item)} aria-label={`Elimina: ${item.title}`}>
+        <button className="chip danger" onClick={() => actions.remove(item)} aria-label={tr('Elimina: {0}', item.title)}>
           <Icon name="Trash2" size={14} />
         </button>
       </div>
-      {pick && <input className="input" type="date" min={today} defaultValue={addDays(today, 2)} onChange={(e) => e.target.value && move(e.target.value)} aria-label="Nuova data" />}
+      {pick && <input className="input" type="date" min={today} defaultValue={addDays(today, 2)} onChange={(e) => e.target.value && move(e.target.value)} aria-label={tr('Nuova data')} />}
     </article>
   );
 }
@@ -93,7 +94,7 @@ function BehindRow({ item }) {
 export function BehindList() {
   const { items, today } = useApp();
   const list = sortItems(behind(items, today));
-  if (!list.length) return <Empty icon="ShieldCheck" title="Niente indietro" text="Tutti gli impegni sono in pari." />;
+  if (!list.length) return <Empty icon="ShieldCheck" title={tr('Niente indietro')} text={tr('Tutti gli impegni sono in pari.')} />;
   return (
     <div className="list">
       {list.map((it) => (
@@ -107,8 +108,8 @@ export function CatchUp({ onClose }) {
   const { items, today } = useApp();
   const n = behind(items, today).length;
   return (
-    <Sheet title="Rimetti in ordine" kicker={n ? `${n} rimasti indietro` : 'Tutto in pari'} onClose={onClose}>
-      <p className="sheet-intro">Per ognuno scegli: lo rifai oggi o domani, gli dai una data, lo spezzi in passi più piccoli con l’assistente, lo parcheggi in “un giorno, forse” o lo elimini.</p>
+    <Sheet title={tr('Rimetti in ordine')} kicker={n ? tr('{0} rimasti indietro', n) : tr('Tutto in pari')} onClose={onClose}>
+      <p className="sheet-intro">{tr('Per ognuno scegli: lo rifai oggi o domani, gli dai una data, lo spezzi in passi più piccoli con l’assistente, lo parcheggi in “un giorno, forse” o lo elimini.')}</p>
       <BehindList />
     </Sheet>
   );
@@ -135,8 +136,8 @@ export function TimeSheet({ onClose }) {
     </button>
   );
   return (
-    <Sheet title="Quanto tempo hai?" kicker="Ho tempo" onClose={onClose}>
-      <Chips options={SPANS.map((m) => ({ id: String(m), label: durationLabel(m) }))} value={String(min)} onChange={(v) => setMin(Number(v))} label="Tempo libero" />
+    <Sheet title={tr('Quanto tempo hai?')} kicker={tr('Ho tempo')} onClose={onClose}>
+      <Chips options={SPANS.map((m) => ({ id: String(m), label: durationLabel(m) }))} value={String(min)} onChange={(v) => setMin(Number(v))} label={tr('Tempo libero')} />
       {fit.length > 0 ? (
         <div className="list">
           {fit.map((it) => (
@@ -144,11 +145,11 @@ export function TimeSheet({ onClose }) {
           ))}
         </div>
       ) : (
-        <p className="hint-line">Nessun impegno con una durata che ci sta. Dai una durata agli impegni dall’editor (“Quanto ci vuole”).</p>
+        <p className="hint-line">{tr('Nessun impegno con una durata che ci sta. Dai una durata agli impegni dall’editor (“Quanto ci vuole”).')}</p>
       )}
       {unknown.length > 0 && (
         <>
-          <span className="field-label sub">Senza durata</span>
+          <span className="field-label sub">{tr('Senza durata')}</span>
           <div className="list">
             {unknown.slice(0, 8).map((it) => (
               <Row key={it.id} it={it} />
@@ -161,7 +162,7 @@ export function TimeSheet({ onClose }) {
 }
 
 /* ---------- revisione della settimana ---------- */
-const STEPS = ['Inbox', 'Rimasti indietro', 'La settimana che arriva', 'Tre obiettivi'];
+const STEPS = ['Inbox', tr('Rimasti indietro'), tr('La settimana che arriva'), tr('Tre obiettivi')];
 
 export function WeeklyReview({ onClose }) {
   const { items, today, actions, settings } = useApp();
@@ -177,7 +178,7 @@ export function WeeklyReview({ onClose }) {
   function finish() {
     actions.saveSettings({ lastReview: week, weekFocus: { week, ids: picked } });
     sfx.ring();
-    actions.toast('Revisione fatta. Buona settimana.');
+    actions.toast(tr('Revisione fatta. Buona settimana.'));
     onClose();
   }
 
@@ -189,14 +190,14 @@ export function WeeklyReview({ onClose }) {
   return (
     <Sheet
       title={STEPS[step]}
-      kicker={`Revisione · passo ${step + 1} di ${STEPS.length}`}
+      kicker={tr('Revisione · passo {0} di {1}', step + 1, STEPS.length)}
       onClose={onClose}
       footer={
         <>
           {step > 0 && (
             <button className="btn ghost" onClick={() => setStep(step - 1)}>
               <Icon name="ArrowLeft" size={18} />
-              Indietro
+              {tr('Indietro')}
             </button>
           )}
           <span className="grow" />
@@ -208,13 +209,13 @@ export function WeeklyReview({ onClose }) {
                 setStep(step + 1);
               }}
             >
-              Avanti
+              {tr('Avanti')}
               <Icon name="ArrowRight" size={18} />
             </button>
           ) : (
             <button className="btn primary" onClick={finish}>
               <Icon name="Check" size={18} />
-              Chiudi la settimana
+              {tr('Chiudi la settimana')}
             </button>
           )}
         </>
@@ -229,7 +230,7 @@ export function WeeklyReview({ onClose }) {
       {step === 0 &&
         (inbox.length ? (
           <>
-            <p className="sheet-intro">Svuota la Inbox: apri ogni pensiero e trasformalo in un impegno, un obiettivo, un oggetto… oppure eliminalo.</p>
+            <p className="sheet-intro">{tr('Svuota la Inbox: apri ogni pensiero e trasformalo in un impegno, un obiettivo, un oggetto… oppure eliminalo.')}</p>
             <div className="list">
               {inbox.map((it) => (
                 <ItemRow key={it.id} item={it} />
@@ -237,7 +238,7 @@ export function WeeklyReview({ onClose }) {
             </div>
           </>
         ) : (
-          <Empty icon="Inbox" title="Inbox vuota" text="Niente da ordinare. Avanti." />
+          <Empty icon="Inbox" title={tr('Inbox vuota')} text={tr('Niente da ordinare. Avanti.')} />
         ))}
 
       {step === 1 && <BehindList />}
@@ -253,12 +254,12 @@ export function WeeklyReview({ onClose }) {
             ))}
           </div>
         ) : (
-          <Empty icon="CalendarDays" title="Settimana libera" text={`Niente in calendario dal ${longDate(week).toLowerCase()}.`} />
+          <Empty icon="CalendarDays" title={tr('Settimana libera')} text={tr('Niente in calendario dal {0}.', longDate(week).toLowerCase())} />
         ))}
 
       {step === 3 && (
         <>
-          <p className="sheet-intro">Scegli fino a tre cose che vuoi davvero portare a casa questa settimana. Le vedrai in cima a Oggi.</p>
+          <p className="sheet-intro">{tr('Scegli fino a tre cose che vuoi davvero portare a casa questa settimana. Le vedrai in cima a Oggi.')}</p>
           <div className="list">
             {candidates.slice(0, 40).map((it) => (
               <button key={it.id} className={`pick-row p-${it.priority} ${picked.includes(it.id) ? 'on' : ''}`} aria-pressed={picked.includes(it.id)} onClick={() => toggle(it.id)}>

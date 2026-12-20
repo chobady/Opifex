@@ -1,3 +1,4 @@
+import { tr, LANG, setLang } from './lib/i18n.js';
 import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AppCtx } from './lib/ctx.js';
 import { Icon } from './lib/icons.jsx';
@@ -48,11 +49,11 @@ const TimeSheet = lazyNamed(() => import('./components/Review.jsx'), 'TimeSheet'
 const WeeklyReview = lazyNamed(() => import('./components/Review.jsx'), 'WeeklyReview');
 
 const NAV = [
-  { id: 'oggi', label: 'Oggi', icon: 'CircleDot' },
-  { id: 'calendario', label: 'Calendario', icon: 'CalendarDays' },
-  { id: 'bacheca', label: 'Bacheca', icon: 'Columns3' },
-  { id: 'spazi', label: 'Spazi', icon: 'LayoutGrid' },
-  { id: 'assistente', label: 'Assistente', icon: 'Sparkles' },
+  { id: 'oggi', label: tr('Oggi'), icon: 'CircleDot' },
+  { id: 'calendario', label: tr('Calendario'), icon: 'CalendarDays' },
+  { id: 'bacheca', label: tr('Bacheca'), icon: 'Columns3' },
+  { id: 'spazi', label: tr('Spazi'), icon: 'LayoutGrid' },
+  { id: 'assistente', label: tr('Assistente'), icon: 'Sparkles' },
 ];
 
 export default function App() {
@@ -101,6 +102,20 @@ function Shell({ user }) {
   useEffect(() => store.subscribe(user.uid, setData, () => setSyncError(true)), [user.uid]);
   useEffect(preload, []);
 
+  // Lingua salvata nell'account (scelta su un altro dispositivo): la applico e ricarico una volta.
+  useEffect(() => {
+    const want = data.settings.lang;
+    if (!data.ready || (want !== 'it' && want !== 'en') || want === LANG) return;
+    try {
+      if (sessionStorage.getItem('opifex.langReload') === want) return;
+      sessionStorage.setItem('opifex.langReload', want);
+    } catch {
+      return;
+    }
+    setLang(want);
+    location.reload();
+  }, [data.ready, data.settings.lang]);
+
   // App Android: promemoria programmati sul telefono (si ricalcolano a ogni modifica).
   const [nativeTick, setNativeTick] = useState(0);
   useEffect(() => {
@@ -145,7 +160,7 @@ function Shell({ user }) {
   const itemById = useMemo(() => Object.fromEntries(allItems.map((it) => [it.id, it])), [allItems]);
   const itemByIdRef = useRef(itemById);
   itemByIdRef.current = itemById;
-  const myName = data.settings.displayName || (user.email || '').split('@')[0] || 'Io';
+  const myName = data.settings.displayName || (user.email || '').split('@')[0] || tr('Io');
   const areaById = useMemo(() => Object.fromEntries(areas.map((a) => [a.id, a])), [areas]);
 
   // Tema colori.
@@ -188,7 +203,7 @@ function Shell({ user }) {
     store.saveSettings(user.uid, { badges: { ...known, ...Object.fromEntries(fresh.map((id) => [id, today])) } }).catch(() => {});
     sfx.ring();
     const first = BADGES.find((b) => b.id === fresh[0]);
-    showToast(fresh.length === 1 ? `Nuovo traguardo: ${first.name}.` : `${fresh.length} nuovi traguardi sbloccati.`);
+    showToast(fresh.length === 1 ? tr('Nuovo traguardo: {0}.', first.name) : tr('{0} nuovi traguardi sbloccati.', fresh.length));
   }, [items, areas, data.settings, data.ready, today, user.uid, showToast]);
 
 
@@ -205,7 +220,7 @@ function Shell({ user }) {
       }
       return store.saveItem(user.uid, next, prev ? prev.group || null : undefined).catch(() => {
         sfx.error();
-        showToast('Non sono riuscito a salvare. Controlla la connessione.');
+        showToast(tr('Non sono riuscito a salvare. Controlla la connessione.'));
       });
     },
     [user.uid, showToast],
@@ -219,8 +234,8 @@ function Shell({ user }) {
       const item = itemById[draft.id] || draft;
       const linked = (item.links || []).map((id) => itemById[id]).filter(Boolean);
       linked.forEach((other) => persist({ ...other, links: (other.links || []).filter((x) => x !== item.id) }));
-      store.removeItem(user.uid, item.id, item.group || null).catch(() => showToast('Non sono riuscito a eliminare.'));
-      showToast(`Eliminato: ${item.title || TYPES[item.type]?.label || 'elemento'}.`, {
+      store.removeItem(user.uid, item.id, item.group || null).catch(() => showToast(tr('Non sono riuscito a eliminare.')));
+      showToast(tr('Eliminato: {0}.', item.title || TYPES[item.type]?.label || tr('elemento')), {
         undo: () => {
           persist(item);
           linked.forEach((other) => persist(other));
@@ -275,12 +290,12 @@ function Shell({ user }) {
       },
       propose(drafts, opts = {}) {
         const list = drafts.map((d) => draftToItem(d, opts.linkTo || null));
-        if (list.length === 1) setEditor({ item: list[0], isNew: true, banner: opts.banner || 'Proposta dell’assistente: controlla e salva.' });
+        if (list.length === 1) setEditor({ item: list[0], isNew: true, banner: opts.banner || tr('Proposta dell’assistente: controlla e salva.') });
         else setProposals(list);
       },
       save: persist,
       saveSettings(patch) {
-        return store.saveSettings(user.uid, patch).catch(() => showToast('Non sono riuscito a salvare le impostazioni.'));
+        return store.saveSettings(user.uid, patch).catch(() => showToast(tr('Non sono riuscito a salvare le impostazioni.')));
       },
       remove(item) {
         removeWithUndo(item);
@@ -298,7 +313,7 @@ function Shell({ user }) {
           persist(next);
           if (!wasDone) {
             const st = habitStreak(next, today);
-            if (st.n >= 2) showToast(`Serie: ${st.n} ${st.unit}. Continua così.`);
+            if (st.n >= 2) showToast(tr('Serie: {0} {1}. Continua così.', st.n, st.unit));
           }
           return;
         }
@@ -315,7 +330,7 @@ function Shell({ user }) {
         const next = complete(item, today);
         sfx.done();
         persist(next);
-        if (item.recur && next.when?.date) showToast(`Fatto. Prossima volta: ${relativeDate(next.when.date, today)}.`);
+        if (item.recur && next.when?.date) showToast(tr('Fatto. Prossima volta: {0}.', relativeDate(next.when.date, today)));
       },
       toggleFocus(item) {
         if (item.focusDate === today) {
@@ -326,7 +341,7 @@ function Shell({ user }) {
         const count = items.filter((it) => it.focusDate === today && !isDone(it)).length;
         if (count >= 3) {
           sfx.error();
-          showToast('Il focus di oggi è già pieno: massimo tre cose.');
+          showToast(tr('Il focus di oggi è già pieno: massimo tre cose.'));
           return;
         }
         sfx.reply();
@@ -347,15 +362,15 @@ function Shell({ user }) {
         }
       },
       saveArea(area) {
-        store.saveArea(user.uid, area).catch(() => showToast('Non sono riuscito a salvare l’area.'));
+        store.saveArea(user.uid, area).catch(() => showToast(tr('Non sono riuscito a salvare l’area.')));
       },
       removeArea(area) {
         sfx.remove();
         const inside = items.filter((it) => it.area === area.id);
         inside.forEach((it) => persist({ ...it, area: null }));
-        store.removeArea(user.uid, area.id).catch(() => showToast('Non sono riuscito a eliminare l’area.'));
+        store.removeArea(user.uid, area.id).catch(() => showToast(tr('Non sono riuscito a eliminare l’area.')));
         setSheet(null);
-        showToast(`Area “${area.name}” eliminata.`, {
+        showToast(tr('Area “{0}” eliminata.', area.name), {
           undo: () => {
             store.saveArea(user.uid, area).catch(() => {});
             inside.forEach((it) => persist(it));
@@ -437,7 +452,7 @@ function Shell({ user }) {
       setFocus({ itemId: out.id });
     } else if (kind === 'newLinked') {
       sfx.open();
-      setEditor({ item: newItem({ links: [out.id], area: out.area }), isNew: true, banner: `Collegato a: ${out.title}` });
+      setEditor({ item: newItem({ links: [out.id], area: out.area }), isNew: true, banner: tr('Collegato a: {0}', out.title) });
     }
   }
 
@@ -456,7 +471,7 @@ function Shell({ user }) {
       if (parent) persist({ ...parent, links: [...new Set([...(parent.links || []), ...ids])] });
     });
     sfx.ring();
-    showToast(`${proposals.length} elementi salvati.`);
+    showToast(tr('{0} elementi salvati.', proposals.length));
     setProposals(null);
   }
 
@@ -533,7 +548,7 @@ function Shell({ user }) {
   return (
     <AppCtx.Provider value={ctx}>
       <div className="app">
-        <nav className="nav" aria-label="Sezioni">
+        <nav className="nav" aria-label={tr('Sezioni')}>
           <div className="nav-brand">
             <Logo size={34} />
             <span className="wordmark">OPIFEX</span>
@@ -546,7 +561,7 @@ function Shell({ user }) {
           ))}
           <button className="nav-btn nav-settings" onClick={() => actions.openSettings()}>
             <Icon name="Settings" size={22} />
-            <span>Impostazioni</span>
+            <span>{tr('Impostazioni')}</span>
           </button>
         </nav>
 
@@ -554,11 +569,11 @@ function Shell({ user }) {
           {syncError && (
             <div className="banner error" role="alert">
               <Icon name="CloudOff" size={18} />
-              <span>Sincronizzazione bloccata: controlla le regole di Firestore (README, passo 4).</span>
+              <span>{tr('Sincronizzazione bloccata: controlla le regole di Firestore (README, passo 4).')}</span>
             </div>
           )}
           {view === 'oggi' && <Today />}
-          <Suspense fallback={<div className="view-loading" aria-label="Caricamento" />}>
+          <Suspense fallback={<div className="view-loading" aria-label={tr('Caricamento')} />}>
             {view === 'calendario' && <Calendar />}
             {view === 'bacheca' && <Board />}
             {view === 'spazi' && <Spaces />}
@@ -590,7 +605,7 @@ function Shell({ user }) {
           }}
           onEdit={(i) => {
             sfx.open();
-            setEditor({ item: proposals[i], isNew: true, draftIndex: i, banner: 'Sistema la proposta, poi salvala insieme alle altre.' });
+            setEditor({ item: proposals[i], isNew: true, draftIndex: i, banner: tr('Sistema la proposta, poi salvala insieme alle altre.') });
           }}
         />
       )}
@@ -622,7 +637,7 @@ function Shell({ user }) {
                 run();
               }}
             >
-              <Icon name="Undo2" size={16} /> Annulla
+              <Icon name="Undo2" size={16} />{tr(' Annulla')}
             </button>
           )}
         </div>

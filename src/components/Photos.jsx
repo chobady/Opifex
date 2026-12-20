@@ -1,3 +1,4 @@
+import { tr } from '../lib/i18n.js';
 import { useEffect, useRef, useState } from 'react';
 import { Icon } from '../lib/icons.jsx';
 import { useApp } from '../lib/ctx.js';
@@ -26,11 +27,11 @@ function Thumb({ id, onOpen, onRemove }) {
   }, [id, src, user.uid]);
   return (
     <div className="photo-thumb">
-      <button type="button" className="photo-open" aria-label="Apri la foto" onClick={() => src && onOpen(src)}>
+      <button type="button" className="photo-open" aria-label={tr('Apri la foto')} onClick={() => src && onOpen(src)}>
         {src ? <img src={`data:image/jpeg;base64,${src}`} alt="" /> : <span className="photo-wait" />}
       </button>
       {onRemove && (
-        <button type="button" className="photo-x" aria-label="Togli la foto" onClick={onRemove}>
+        <button type="button" className="photo-x" aria-label={tr('Togli la foto')} onClick={onRemove}>
           <Icon name="X" size={14} />
         </button>
       )}
@@ -62,7 +63,7 @@ export function PhotoStrip({ ids = [], onChange }) {
       onChange([...ids, ...added]);
     } catch (e) {
       sfx.error();
-      actions.toast(e.message || 'Non sono riuscito a salvare la foto.');
+      actions.toast(e.message || tr('Non sono riuscito a salvare la foto.'));
     } finally {
       setBusy(false);
       if (input.current) input.current.value = '';
@@ -86,12 +87,12 @@ export function PhotoStrip({ ids = [], onChange }) {
       {ids.length < 6 && (
         <button type="button" className="photo-add" disabled={busy} onClick={() => input.current?.click()}>
           <Icon name={busy ? 'LoaderCircle' : 'Camera'} size={20} className={busy ? 'spin' : ''} />
-          <span>{busy ? 'Salvo…' : 'Foto'}</span>
+          <span>{busy ? tr('Salvo…') : tr('Foto')}</span>
         </button>
       )}
       <input ref={input} type="file" accept="image/*" multiple hidden onChange={(e) => add(e.target.files)} />
       {view && (
-        <button type="button" className="photo-full" aria-label="Chiudi la foto" onClick={() => setView(null)}>
+        <button type="button" className="photo-full" aria-label={tr('Chiudi la foto')} onClick={() => setView(null)}>
           <img src={`data:image/jpeg;base64,${view}`} alt="" />
         </button>
       )}
