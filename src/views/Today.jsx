@@ -223,7 +223,7 @@ export function Today() {
             </section>
           )}
 
-          <section>
+          <section className="focus-block">
             <SectionTitle right={<span className="section-note">{focus.length}/3</span>}>{tr('Focus di oggi')}</SectionTitle>
             <div className="list">
               {focus.map((it) => (
@@ -234,7 +234,7 @@ export function Today() {
           </section>
 
           {late.length > 0 && (
-            <section>
+            <section className="late-block">
               <SectionTitle
                 right={
                   <button className="link-btn" onClick={() => actions.open('catchup')}>
@@ -253,7 +253,7 @@ export function Today() {
           )}
 
           {now.length > 0 && (
-            <section>
+            <section className="now-block">
               <SectionTitle>{tr('Oggi')}</SectionTitle>
               <div className="list">
                 {now.map((it) => (

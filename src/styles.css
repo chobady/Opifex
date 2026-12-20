@@ -1147,15 +1147,37 @@ p {
 .today-grid .capture {
   order: 1;
 }
-.today-grid .rings-block,
-.today-grid .asap-block {
+/* Ordine in Oggi: anelli, focus, oggi (con gli scaduti), buongiorno, prima possibile,
+   Ho tempo / Revisione, abitudini, poi tutto il resto */
+.today-grid .rings-block {
   order: 2;
 }
-.today-main > * {
+.today-grid .focus-block {
   order: 3;
 }
-.today-grid .areas-block {
+.today-grid .late-block {
   order: 4;
+}
+.today-grid .now-block {
+  order: 5;
+}
+.today-grid .morning {
+  order: 6;
+}
+.today-grid .asap-block {
+  order: 7;
+}
+.today-grid .quick-actions {
+  order: 8;
+}
+.today-grid .habit-block {
+  order: 9;
+}
+.today-main > * {
+  order: 10;
+}
+.today-grid .areas-block {
+  order: 11;
 }
 
 /* ---------- calendario ---------- */
@@ -3710,9 +3732,7 @@ textarea.input {
 .habit-chip.on .habit-chip-name {
   opacity: 0.75;
 }
-.today-grid .habit-block {
-  order: 2;
-}
+
 
 .row.has-steps {
   flex-wrap: wrap;
