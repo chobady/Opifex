@@ -10,8 +10,8 @@ import { sendPush, decFields } from './_lib/fs.js';
 const JWKS = createRemoteJWKSet(new URL('https://www.googleapis.com/service_accounts/v1/jwk/securetoken@system.gserviceaccount.com'));
 
 const TEXT = {
-  it: { title: (who) => `${who} ti ha assegnato`, someone: 'Qualcuno' },
-  en: { title: (who) => `${who} assigned you`, someone: 'Someone' },
+  it: { assigned: (who) => `${who} ti ha assegnato`, added: (who, g) => `${who} ha aggiunto in ${g}`, someone: 'Qualcuno' },
+  en: { assigned: (who) => `${who} assigned you`, added: (who, g) => `${who} added to ${g}`, someone: 'Someone' },
 };
 
 export default async function handler(req, res) {
@@ -35,16 +35,22 @@ export default async function handler(req, res) {
     if (!gRes.ok || !iRes.ok) return res.status(403).json({ error: 'gruppo' });
     const group = decFields((await gRes.json()).fields);
     const item = decFields((await iRes.json()).fields);
-    const target = item.assignee;
-    if (!target || target === me || !(group.members || []).includes(target)) return res.status(200).json({ sent: 0 });
-
-    const info = group.memberInfo?.[target] || {};
-    const lang = info.lang === 'en' ? 'en' : 'it';
-    const who = group.memberInfo?.[me]?.name || TEXT[lang].someone;
-    const tokens = (Array.isArray(info.push) ? info.push : []).filter(Boolean).slice(0, 5);
+    // Assegnato a qualcuno: avviso solo lui. Per chiunque: avviso tutti gli altri membri.
+    const members = group.members || [];
+    const targets = item.assignee ? [item.assignee] : members;
     let sent = 0;
-    for (const t of tokens) if (await sendPush(t, { title: TEXT[lang].title(who), body: String(item.title || '').slice(0, 140), data: { itemId, gid } })) sent += 1;
-    return res.status(200).json({ sent, devices: tokens.length });
+    let devices = 0;
+    for (const target of targets) {
+      if (target === me || !members.includes(target)) continue;
+      const info = group.memberInfo?.[target] || {};
+      const lang = info.lang === 'en' ? 'en' : 'it';
+      const who = group.memberInfo?.[me]?.name || TEXT[lang].someone;
+      const title = item.assignee ? TEXT[lang].assigned(who) : TEXT[lang].added(who, group.name || 'Famiglia');
+      const tokens = (Array.isArray(info.push) ? info.push : []).filter(Boolean).slice(0, 5);
+      devices += tokens.length;
+      for (const t of tokens) if (await sendPush(t, { title, body: String(item.title || '').slice(0, 140), data: { itemId, gid } })) sent += 1;
+    }
+    return res.status(200).json({ sent, devices });
   } catch (err) {
     return res.status(err.status || 500).json({ error: err.message || 'errore' });
   }

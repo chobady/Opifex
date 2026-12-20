@@ -235,8 +235,11 @@ function Shell({ user }) {
       } else {
         delete next.assignee;
       }
-      // Assegnato a un altro membro: gli arriva una notifica sul telefono (app Android).
-      const notify = cloudEnabled && next.group && next.assignee && next.assignee !== user.uid && !isDone(next) && (prev?.assignee !== next.assignee || prev?.group !== next.group);
+      // Avviso sul telefono degli altri (app Android): quando un elemento entra nel gruppo
+      // (a tutti, o solo a chi deve farlo) e quando lo assegni a un altro membro.
+      const newInGroup = next.group && prev?.group !== next.group;
+      const newAssignee = next.group && next.assignee && next.assignee !== user.uid && prev?.assignee !== next.assignee;
+      const notify = cloudEnabled && !isDone(next) && (newInGroup || newAssignee) && !(newInGroup && next.assignee === user.uid);
       return store
         .saveItem(user.uid, next, prev ? prev.group || null : undefined)
         .then(() => {
