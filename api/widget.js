@@ -13,7 +13,7 @@ export default async function handler(req, res) {
     const [items, settings] = await Promise.all([db.listAll(), db.get('meta/settings')]);
     const { date: today, time } = romeNow();
     const st = stageStats(items, today);
-    const pick = (it) => ({ title: it.title, priority: it.priority || 'normale', time: it.when?.time || null, late: isOverdue(it, today), status: it.status });
+    const pick = (it) => ({ id: it.id, title: it.title, priority: it.priority || 'normale', time: it.when?.time || null, late: isOverdue(it, today), status: it.status });
     const open = items.filter((it) => it.type === 'impegno' && !it.someday && !isDone(it));
     const focus = sortItems(open.filter((it) => it.focusDate === today));
     const next = sortItems(open.filter((it) => isDueToday(it, today) && it.focusDate !== today));

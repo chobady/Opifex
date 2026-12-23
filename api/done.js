@@ -34,11 +34,20 @@ export default async function handler(req, res) {
     const body = await readBody(req);
     if (!sameSecret(req.headers['x-opifex-token'] || body.token, process.env.CAPTURE_TOKEN)) throw fail(401, 'Codice non valido.');
     const text = String(body.text || '').trim();
-    if (!text) throw fail(400, 'Cosa devo segnare come fatto?');
+    const id = String(body.id || '').trim(); // dal riquadro in home di Satori: l'impegno preciso, senza indovinare dal titolo
+    if (!text && !id) throw fail(400, 'Cosa devo segnare come fatto?');
 
     const db = await userDb(ownerUid());
     const items = await db.listAll();
     const { date: today } = romeNow();
+    if (id) {
+      const it = items.find((x) => x.id === id && x.type === 'impegno');
+      if (!it) throw fail(404, 'Questo impegno non c’è più in Opifex.');
+      // già fatto, o ricorrente già passato alla prossima data: un secondo tocco non deve farlo saltare ancora
+      if (!isDone(it) && !(it.doneLog || []).includes(today)) await db.putItem(complete(it, today));
+      res.status(200).send(`Fatto: ${it.title}.`);
+      return;
+    }
     const aperti = items.filter(
       (it) => !it.someday && ((it.type === 'impegno' && !isDone(it)) || (it.type === 'abitudine' && !doneOn(it, today))),
     );
